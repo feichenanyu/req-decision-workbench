@@ -104,10 +104,13 @@ input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink)}
 .pill-L2{background:var(--orange-soft);color:var(--orange)}
 .pill-L3{background:var(--blue-soft);color:var(--blue)}
 .pill-L4{background:var(--gray-soft);color:#4B5563}
-.pill-st-进行中{background:var(--teal-soft);color:var(--teal-deep)}
-.pill-st-已上线{background:var(--blue-soft);color:var(--blue)}
-.pill-st-已验证{background:var(--green-soft);color:var(--green)}
-.pill-st-待启动{background:var(--gray-soft);color:#4B5563}
+.pill-st-需求提出{background:var(--gray-soft);color:#4B5563}
+.pill-st-需求排期{background:var(--amber-soft);color:var(--amber)}
+.pill-st-需求评审{background:var(--blue-soft);color:var(--blue)}
+.pill-st-研发中{background:var(--teal-soft);color:var(--teal-deep)}
+.pill-st-测试中{background:#CFFAFE;color:#0E7490}
+.pill-st-待上线{background:var(--orange-soft);color:var(--orange)}
+.pill-st-已上线{background:var(--green-soft);color:var(--green)}
 .pill-st-已否决{background:var(--gray-soft);color:#6B7280}
 .pill-ok{background:var(--green-soft);color:var(--green)}
 .pill-warn{background:var(--amber-soft);color:var(--amber)}
@@ -508,7 +511,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
   <div class="rail-group">运营台账</div>
   <button class="nav-item" data-route="ledger"><svg class="ic"><use href="#i-list"/></svg>需求台账<span class="nav-count" id="navCount" style="display:none"></span></button>
   <button class="nav-item" data-route="kanban"><svg class="ic"><use href="#i-target"/></svg>需求池看板</button>
-  <button class="nav-item disabled" title="V2 下一阶段接入"><svg class="ic"><use href="#i-cal"/></svg>季度规划<span class="nav-tag">M3</span></button>
+  <button class="nav-item" data-route="gantt"><svg class="ic"><use href="#i-cal"/></svg>季度甘特</button>
   <button class="nav-item" data-route="import"><svg class="ic"><use href="#i-upload"/></svg>Excel 导入</button>
   <div class="rail-group">治理</div>
   <button class="nav-item" data-route="framework"><svg class="ic"><use href="#i-sliders"/></svg>决策框架</button>
@@ -544,7 +547,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
         <div class="card-body"><div class="donut-wrap" id="levelDonut"></div></div>
       </div>
       <div class="card span4">
-        <div class="card-head"><h2>本季推进</h2><span class="head-note">进行中的需求</span></div>
+        <div class="card-head"><h2>本季推进</h2><span class="head-note">排期至待上线的需求</span></div>
         <div class="card-body" id="workProgress" style="padding-top:6px;padding-bottom:6px"></div>
       </div>
       <div class="card span8">
@@ -572,7 +575,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
 
   <div class="panel" id="panel-ledger">
     <div class="page-head">
-      <div><h1>需求台账</h1><div class="page-sub">全字段列表 · 决策依据可追溯 · 云端同步</div></div>
+      <div><h1>需求台账</h1><div class="page-sub">优先级为建议排序，不决定投入 · 实际研发消耗见「人天」列 · 决策依据可追溯</div></div>
       <div class="page-actions">
         <button class="btn btn-sm btn-ghost" id="batchRejudgeBtn" onclick="batchRejudge()" disabled>⚡ 批量重判</button>
         <button class="btn btn-primary" onclick="location.hash='#/input'">＋ 新建需求</button>
@@ -582,7 +585,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
       <div class="ledger-tools">
         <div class="search-box">🔍<input id="fSearch" placeholder="搜索标题关键词" oninput="renderLedger()"></div>
         <select class="mini-select" id="fPriority" onchange="renderLedger()"><option value="">优先级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select>
-        <select class="mini-select" id="fStatus" onchange="renderLedger()"><option value="">状态</option><option>待启动</option><option>进行中</option><option>已上线</option><option>已验证</option><option>已否决</option></select>
+        <select class="mini-select" id="fStatus" onchange="renderLedger()"><option value="">状态</option><option>需求提出</option><option>需求排期</option><option>需求评审</option><option>研发中</option><option>测试中</option><option>待上线</option><option>已上线</option><option>已否决</option></select>
         <select class="mini-select" id="fLevel" onchange="renderLedger()"><option value="">定性</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select>
         <select class="mini-select" id="fCompleteness" onchange="renderLedger()"><option value="">完整性</option><option>完整</option><option>待补全</option></select>
         <select class="mini-select" id="fStale" onchange="renderLedger()"><option value="">尺子</option><option value="stale">尺子已更新</option></select>
@@ -590,7 +593,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
       </div>
       <div class="ledger-scroll">
         <table class="ledger">
-          <thead><tr><th>需求</th><th>定性</th><th>优先级</th><th>得分</th><th>完整性</th><th>状态</th><th>负责人</th><th>截止日</th><th>最新进展</th><th></th></tr></thead>
+          <thead><tr><th>需求</th><th>定性</th><th>优先级</th><th>得分</th><th>完整性</th><th>状态</th><th>人天</th><th>负责人</th><th>截止日</th><th>最新进展</th><th></th></tr></thead>
           <tbody id="ledgerBody"></tbody>
         </table>
         <div class="empty-row" id="ledgerEmpty" style="display:none">暂无需求。点击「＋新建需求」录入第一条。</div>
@@ -753,6 +756,15 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
     <div id="importBody"></div>
   </div>
 
+  <div class="panel" id="panel-gantt">
+    <div class="page-head" style="margin-bottom:14px">
+      <div><h1>季度作战 · 甘特图</h1><div class="page-sub">优先级只是建议排序 · 进入作战清单才代表决定投入 · 实际消耗以人天填报为准</div></div>
+      <div class="page-actions"><button class="btn btn-primary" onclick="openCycleModal()">＋ 新建季度</button></div>
+    </div>
+    <div id="cycleTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+    <div id="ganttBody"></div>
+  </div>
+
   <div class="footer-note">数据持久化至 WorkBuddy 云端（localStorage 仅作离线缓存）· 判断记录与进度日志永久留痕</div>
 </main>
 
@@ -763,6 +775,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
     <div class="dtab active" data-dtab="basic" onclick="switchDrawerTab('basic')">基本信息</div>
     <div class="dtab" data-dtab="decision" onclick="switchDrawerTab('decision')">决策依据</div>
     <div class="dtab" data-dtab="progress" onclick="switchDrawerTab('progress')">进度</div>
+    <div class="dtab" data-dtab="effort" onclick="switchDrawerTab('effort')">人天投入</div>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
 </div>
@@ -846,15 +859,31 @@ function renderSyncBanner(){
   else { b.innerHTML=''; }
 }
 
+const STATUS_FLOW=['需求提出','需求排期','需求评审','研发中','测试中','待上线','已上线'];
+const STATUS_MIGRATE={'待启动':'需求提出','进行中':'研发中','已验证':'已上线'};
+const STATUS_COLORS={'需求提出':'#6B7280','需求排期':'#B45309','需求评审':'#2563EB','研发中':'#0D9488','测试中':'#0891B2','待上线':'#EA580C','已上线':'#16A34A','已否决':'#9CA3AF'};
+const STATUS_PCT={'需求提出':5,'需求排期':15,'需求评审':30,'研发中':60,'测试中':78,'待上线':90,'已上线':100,'已否决':0};
+function normStatus(s){ return STATUS_MIGRATE[s]||s||'需求提出'; }
+function migrateState(){
+  state.requirements.forEach(r=>{ r.status=normStatus(r.status); if(!Array.isArray(r.effortLogs))r.effortLogs=[]; if(r.planStart===undefined)r.planStart=null; });
+  state.progressLogs.forEach(p=>{ if(p.fromStatus)p.fromStatus=normStatus(p.fromStatus); if(p.toStatus)p.toStatus=normStatus(p.toStatus); });
+  if(!Array.isArray(state.cyclePlans))state.cyclePlans=[];
+}
+function effortTotal(r){ return (r.effortLogs||[]).reduce((s,e)=>s+(+e.days||0),0); }
+function fmtDays(n){ return n?String(Math.round(n*10)/10):'—'; }
+function quarterRange(cycle){ const m=/^(\d{4})Q([1-4])$/.exec(cycle||''); if(!m)return null; const y=+m[1],q=+m[2]; const p=n=>String(n).padStart(2,'0'); return { start:y+'-'+p((q-1)*3+1)+'-01', end:y+'-'+p(q*3)+'-'+p(new Date(y,q*3,0).getDate()) }; }
+function currentCycle(){ const d=new Date(); return d.getFullYear()+'Q'+(Math.floor(d.getMonth()/3)+1); }
+
 const LS_KEY='cff_req_decision_v2';
 function loadLocal(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); state=Object.assign({thresholds:[],requirements:[],judgments:[],progressLogs:[],cyclePlans:[],tagDict:[],synced:false},d); } }catch(e){} }
 function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} }
-function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,description:r.desc||'',levels:r.levels||[],highest:r.highest||null,necessary:r.necessary||'yes',core:r.core||'yes',metric:r.metric||'',score:r.score||null,constraints:r.constraints||{logic:true,consistency:true,compliance:true},escalation:r.escalation||null,completeness:r.completeness||'待补全',priority:r.priority||null,priority_score:r.priorityScore||null,status:r.status||'待启动',owner:r.owner||'',deadline:r.deadline||null,progress_note:r.progressNote||'',metric_actual:r.metricActual||null,stale:r.stale||false,deleted:r.deleted||false,biz_line:r.bizLine||null,owner_name:currentUser?(currentUser.name||null):null }; }
-function dbToReq(row){ return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:row.constraints||{logic:true,consistency:true,compliance:true},escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:row.status||'待启动',owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
+// planStart/effortLogs 寄存在 constraints JSON 列内，兼容既有云端表结构（无独立列）
+function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,description:r.desc||'',levels:r.levels||[],highest:r.highest||null,necessary:r.necessary||'yes',core:r.core||'yes',metric:r.metric||'',score:r.score||null,constraints:Object.assign({logic:true,consistency:true,compliance:true},r.constraints,{planStart:r.planStart||null,effortLogs:r.effortLogs||[]}),escalation:r.escalation||null,completeness:r.completeness||'待补全',priority:r.priority||null,priority_score:r.priorityScore||null,status:r.status||'需求提出',owner:r.owner||'',deadline:r.deadline||null,progress_note:r.progressNote||'',metric_actual:r.metricActual||null,stale:r.stale||false,deleted:r.deleted||false,biz_line:r.bizLine||null,owner_name:currentUser?(currentUser.name||null):null }; }
+function dbToReq(row){ const c=row.constraints||{}; return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:{logic:c.logic!==false,consistency:c.consistency!==false,compliance:c.compliance!==false},planStart:c.planStart||null,effortLogs:Array.isArray(c.effortLogs)?c.effortLogs:[],escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:normStatus(row.status),owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
 function jToDb(j){ return { id:j.id,req_id:j.reqId||null,source:j.source||'手工录入',input_snapshot:j.inputSnapshot||null,steps:j.steps||[],risks:j.risks||[],confidence:j.confidence||null,semantic_result:j.semanticResult||null,ai_priority:j.aiPriority||null,final_priority:j.finalPriority||null,override_reason:j.overrideReason||null,operator:j.operator||(currentUser?currentUser.name:null) }; }
 function dbToJ(row){ return { id:row.id,reqId:row.req_id,source:row.source,inputSnapshot:row.input_snapshot,steps:row.steps,risks:row.risks,confidence:row.confidence,semanticResult:row.semantic_result,aiPriority:row.ai_priority,finalPriority:row.final_priority,overrideReason:row.override_reason,operator:row.operator,createdAt:row.created_at }; }
 function plToDb(p){ return { id:p.id,req_id:p.reqId,from_status:p.fromStatus,to_status:p.toStatus,note:p.note||'',operator:p.operator||(currentUser?currentUser.name:null) }; }
-function dbToPl(row){ return { id:row.id,reqId:row.req_id,fromStatus:row.from_status,toStatus:row.to_status,note:row.note,operator:row.operator,createdAt:row.created_at }; }
+function dbToPl(row){ return { id:row.id,reqId:row.req_id,fromStatus:row.from_status?normStatus(row.from_status):null,toStatus:normStatus(row.to_status),note:row.note,operator:row.operator,createdAt:row.created_at }; }
 async function loadFromCloud(){
   if(!cloud||!currentUser)return;
   state.synced=false;
@@ -873,7 +902,7 @@ async function loadFromCloud(){
     state.cyclePlans=(c.data||[]).map(x=>({id:x.id,cycle:x.cycle,status:x.status,capacity:x.capacity,items:x.items||[],snapshot:x.snapshot||null,publishedBy:x.published_by,publishedAt:x.published_at,reviewNote:x.review_note}));
     state.tagDict=(t.data||[]).map(x=>({id:x.id,name:x.name,aliases:x.aliases||[],source:x.source,disabled:x.disabled}));
     if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS));
-    state.synced=true; saveLocal(); await maybeMigrateV1();
+    state.synced=true; migrateState(); saveLocal(); await maybeMigrateV1();
   }catch(e){ state.synced=false; }
 }
 async function upsertRequirement(r){ const {error}=await cloud.database.from('requirements').upsert(reqToDb(r)); if(error)throw error; }
@@ -887,7 +916,7 @@ async function maybeMigrateV1(){
     const migrate=await confirmDialog('检测到本机 V1 数据（'+reqs.length+' 条）','是否迁移上云？本机数据保留为备份。');
     if(!migrate)return;
     for(const old of reqs){
-      const r={ id:old.id||('r'+Date.now()+Math.random().toString(36).slice(2,6)),kind:'需求',title:old.title||'未命名',desc:old.desc||'',levels:old.levels||['L4'],highest:old.highest||(old.levels&&old.levels[0])||'L4',necessary:old.necessary||'yes',core:old.core||'yes',metric:old.metric||'',score:old.score||{V:1,U:1,C:1,E:1},constraints:old.constraints||{logic:true,consistency:true,compliance:true},completeness:calcCompleteness(old.necessary||'yes',old.core||'yes',old.metric||''),priority:old.priority||'P3',priorityScore:old.priorityScore||0,status:(old.status==='待论证'?'待启动':(old.status||'待启动')),owner:old.owner||'',stale:false,deleted:false };
+      const r={ id:old.id||('r'+Date.now()+Math.random().toString(36).slice(2,6)),kind:'需求',title:old.title||'未命名',desc:old.desc||'',levels:old.levels||['L4'],highest:old.highest||(old.levels&&old.levels[0])||'L4',necessary:old.necessary||'yes',core:old.core||'yes',metric:old.metric||'',score:old.score||{V:1,U:1,C:1,E:1},constraints:old.constraints||{logic:true,consistency:true,compliance:true},completeness:calcCompleteness(old.necessary||'yes',old.core||'yes',old.metric||''),priority:old.priority||'P3',priorityScore:old.priorityScore||0,status:normStatus(old.status==='待论证'?'待启动':old.status),owner:old.owner||'',stale:false,deleted:false };
       state.requirements.unshift(r); await upsertRequirement(r);
       const j={ id:uid(),reqId:r.id,source:'手工录入',inputSnapshot:null,steps:[{cls:'ok',label:'迁移',detail:'V1 迁移，无原始快照'}],risks:[],confidence:null,aiPriority:r.priority,finalPriority:r.priority,overrideReason:null,operator:'迁移' };
       state.judgments.unshift(j); await upsertJudgment(j);
@@ -926,7 +955,7 @@ function aiJudge(req){
   else { steps.push({cls:priority==='P3'?'warn':'ok',label:'④ 优先级',detail:`得分 ${ps} → ${priority}`}); }
   if(!req.constraints.logic){ risks.push('红线①：改变产品逻辑 → 确认入库时需填写升级记录。'); steps.push({cls:'err',label:'⑤ 红线',detail:'logic=false'}); }
   if(!req.constraints.consistency){ risks.push('红线②：底层分叉 → 阻断入库。'); steps.push({cls:'err',label:'⑤ 红线',detail:'consistency=false'}); }
-  if(!req.constraints.compliance){ risks.push('红线③：合规前置未过 → 可入库但合规未过审，不可流转至进行中。'); steps.push({cls:'warn',label:'⑤ 红线',detail:'compliance=false'}); }
+  if(!req.constraints.compliance){ risks.push('红线③：合规前置未过 → 可入库但合规未过审，不可流转至研发中。'); steps.push({cls:'warn',label:'⑤ 红线',detail:'compliance=false'}); }
   confidence=Math.max(0.1,Math.min(0.98,confidence));
   const completeness=calcCompleteness(req.necessary,req.core,req.metric);
   return {priority,score:ps,highest,risks,steps,confidence,completeness,isVerifyChannel:isVerify&&ps<3};
@@ -1032,7 +1061,8 @@ function renderConfirm(){
               </select></div>
             <div class="form-field" id="cfOverrideField" style="display:none"><label>改判理由<span class="req">*</span></label><textarea id="cfOverride" class="required" placeholder="与 AI 建议不一致时必填，将永久留痕"></textarea></div>
             <div class="form-field"><label>负责人<span class="req">*</span></label><input type="text" id="cfOwner" placeholder="入库时必填"></div>
-            <div class="form-field"><label>截止日（选填）</label><input type="date" id="cfDeadline"></div>
+            <div class="form-field"><label>计划开始（选填）</label><input type="date" id="cfStart"></div>
+            <div class="form-field"><label>计划截止（选填）</label><input type="date" id="cfDeadline"></div>
             <div class="form-field"><label>进展备注（选填）</label><input type="text" id="cfNote"></div>
             <div id="cfRedline"></div>
             <div class="form-field" id="cfEscalationField" style="display:none"><label>升级记录（改变产品逻辑时必填）</label><input type="text" id="cfEscalationTo" placeholder="升级对象（如：业务负责人 张三）" style="margin-bottom:6px"><input type="text" id="cfEscalationConclusion" placeholder="升级结论"></div>
@@ -1076,13 +1106,13 @@ async function confirmIntake(){
   if(!req.constraints.consistency){ toast('红线②：底层分叉不允许入库，请修正方案'); return; }
   if(!req.constraints.logic){ const to=document.getElementById('cfEscalationTo').value.trim(),cc=document.getElementById('cfEscalationConclusion').value.trim(); if(!to||!cc){ toast('改变产品逻辑须填写升级对象与结论'); return; } }
   if(!owner){ toast('负责人必填'); return; }
-  const reqObj=Object.assign({},req,{ id:uid(),priority:j.isMechanism?null:finalP,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'待启动',owner,deadline:document.getElementById('cfDeadline').value||null,progressNote:document.getElementById('cfNote').value||'',stale:false,deleted:false,bizLine:req.bizLine||'',escalation:req.constraints.logic?null:{to:document.getElementById('cfEscalationTo').value,conclusion:document.getElementById('cfEscalationConclusion').value,ts:new Date().toISOString()} });
+  const reqObj=Object.assign({},req,{ id:uid(),priority:j.isMechanism?null:finalP,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner,planStart:document.getElementById('cfStart').value||null,effortLogs:[],deadline:document.getElementById('cfDeadline').value||null,progressNote:document.getElementById('cfNote').value||'',stale:false,deleted:false,bizLine:req.bizLine||'',escalation:req.constraints.logic?null:{to:document.getElementById('cfEscalationTo').value,conclusion:document.getElementById('cfEscalationConclusion').value,ts:new Date().toISOString()} });
   if(reqObj.bizLine)registerBizLine(reqObj.bizLine);
   const dup=state.requirements.find(r=>r.title===reqObj.title&&!r.deleted);
   if(dup){ const go=await confirmDialog('已存在同名需求','「'+reqObj.title+'」已在台账中。是否去更新已有需求？'); if(go){ loadReqToForm(dup); location.hash='#/input'; toast('已载入已有需求'); return; } }
   const jObj={ id:uid(),reqId:reqObj.id,source:'手工录入',inputSnapshot:req,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:null,aiPriority:j.priority,finalPriority:reqObj.priority,overrideReason:(!j.isMechanism&&finalP!==j.priority)?document.getElementById('cfOverride').value:null,operator:currentUser?currentUser.name:'—' };
   state.requirements.unshift(reqObj); state.judgments.unshift(jObj);
-  const pl={ id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'待启动',note:'入库',operator:currentUser?currentUser.name:'—' };
+  const pl={ id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'入库',operator:currentUser?currentUser.name:'—' };
   state.progressLogs.unshift(pl);
   if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(reqObj),upsertJudgment(jObj),insertProgressLog(pl)]); toast('已入库，同步云端成功'); }catch(e){ toast('已存本机，云端同步失败'); } }
   else { toast('已入库（本机缓存，登录后同步）'); }
@@ -1108,6 +1138,7 @@ function renderLedger(){
       <td>${r.priorityScore!=null?r.priorityScore:'—'}</td>
       <td><span class="pill ${r.completeness==='完整'?'pill-ok':'pill-warn'}">${r.completeness}</span></td>
       <td><span class="pill pill-st-${r.status}">${r.status}</span></td>
+      <td class="mono-cell">${fmtDays(effortTotal(r))}</td>
       <td>${esc(r.owner||'—')}</td>
       <td>${r.deadline||'—'}</td>
       <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(latest||r.progressNote||'—')}</td>
@@ -1128,7 +1159,7 @@ function normalizeBizLine(val){ if(!val)return ''; const v=String(val).trim(); f
 function openDrawer(id){ drawerReqId=id; drawerTab='basic'; const r=state.requirements.find(x=>x.id===id); document.getElementById('drawerTitle').textContent=r?r.title:'需求详情'; document.getElementById('drawerMask').classList.add('show'); document.getElementById('drawer').classList.add('show'); switchDrawerTab('basic'); }
 function closeDrawer(){ document.getElementById('drawerMask').classList.remove('show'); document.getElementById('drawer').classList.remove('show'); drawerReqId=null; }
 function switchDrawerTab(tab){ drawerTab=tab; document.querySelectorAll('.dtab').forEach(d=>d.classList.toggle('active',d.dataset.dtab===tab)); renderDrawerPane(); }
-function renderDrawerPane(){ const r=state.requirements.find(x=>x.id===drawerReqId); const body=document.getElementById('drawerBody'); if(!r){ body.innerHTML='<div class="empty-row">未找到需求</div>'; return; } if(drawerTab==='basic')body.innerHTML=drawerBasic(r); else if(drawerTab==='decision')body.innerHTML=drawerDecision(r); else body.innerHTML=drawerProgress(r); }
+function renderDrawerPane(){ const r=state.requirements.find(x=>x.id===drawerReqId); const body=document.getElementById('drawerBody'); if(!r){ body.innerHTML='<div class="empty-row">未找到需求</div>'; return; } if(drawerTab==='basic')body.innerHTML=drawerBasic(r); else if(drawerTab==='decision')body.innerHTML=drawerDecision(r); else if(drawerTab==='effort')body.innerHTML=drawerEffort(r); else body.innerHTML=drawerProgress(r); }
 function drawerBasic(r){ return `<div class="form-grid">
   <div class="hint-box">${r.kind==='机制'?'<strong>机制类工作</strong>：不打分、不参与季度排序。':'优先级 '+r.priority+' · 得分 '+(r.priorityScore!=null?r.priorityScore:'—')}${r.stale?' · <span style="color:#78350F">尺子已更新，待重判</span>':''}</div>
   <table><tbody>
@@ -1141,14 +1172,15 @@ function drawerBasic(r){ return `<div class="form-grid">
     <tr><td style="font-weight:600;color:var(--ink-3)">完整性</td><td><span class="pill ${r.completeness==='完整'?'pill-ok':'pill-warn'}">${r.completeness}</span></td></tr>
     <tr><td style="font-weight:600;color:var(--ink-3)">状态</td><td>${r.status}</td></tr>
     <tr><td style="font-weight:600;color:var(--ink-3)">负责人</td><td>${esc(r.owner||'—')}</td></tr>
-    <tr><td style="font-weight:600;color:var(--ink-3)">截止日</td><td>${r.deadline||'—'}</td></tr>
+    <tr><td style="font-weight:600;color:var(--ink-3)">排期</td><td>${r.planStart||'—'} → ${r.deadline||'—'}</td></tr>
+    <tr><td style="font-weight:600;color:var(--ink-3)">累计人天</td><td><b>${fmtDays(effortTotal(r))}</b> 人天（实际研发消耗，人天投入页填报）</td></tr>
   </tbody></table>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="loadReqToFormById('${r.id}')">✎ 编辑</button><button class="btn btn-sm btn-danger" onclick="deleteReq('${r.id}')">删除</button></div>
 </div>`; }
 function drawerDecision(r){ const js=state.judgments.filter(j=>j.reqId===r.id).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')); if(!js.length)return '<div class="empty-row">暂无判断记录</div>'; return `<div class="timeline">`+js.map(j=>`<div class="tl-item"><div class="tl-head">${j.source} · ${j.operator||'—'} · ${fmtTime(j.createdAt)}</div><div style="font-size:13px">AI 建议 <span class="pill pill-${j.aiPriority||'P3'}">${j.aiPriority||'—'}</span> → 最终 <span class="pill pill-${j.finalPriority||'P3'}">${j.finalPriority||'—'}</span>${j.overrideReason?' <span class="pill pill-warn">改判</span>':''}</div>${j.overrideReason?`<div style="font-size:12px;color:var(--ink-2);margin-top:4px">理由：${esc(j.overrideReason)}</div>`:''}${(j.risks||[]).length?`<ul class="risk-list">${j.risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${j.semanticResult?`<div class="hint-box" style="margin-top:6px"><strong>语义识别：</strong>${esc(j.semanticResult.conclusion||'')}</div>`:''}</div>`).join('')+`</div>`; }
-function drawerProgress(r){ const logs=state.progressLogs.filter(p=>p.reqId===r.id).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')); const flow=['待启动','进行中','已上线','已验证']; return `<div class="form-grid">
-  <div class="hint-box">当前状态：<strong>${r.status}</strong>${r.constraints.compliance?'':'（合规未过审，不可进入进行中）'}</div>
-  <div class="form-field"><label>状态流转</label><div style="display:flex;gap:8px;flex-wrap:wrap">${flow.filter(s=>s!==r.status).map(s=>`<button class="btn btn-sm btn-ghost" onclick="flowStatus('${r.id}','${s}')" ${(s==='进行中'&&!r.constraints.compliance)?'disabled':''}>→ ${s}</button>`).join('')}${r.status!=='已否决'?`<button class="btn btn-sm btn-danger" onclick="flowStatus('${r.id}','已否决')">否决</button>`:''}</div></div>
+function drawerProgress(r){ const logs=state.progressLogs.filter(p=>p.reqId===r.id).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')); const flow=STATUS_FLOW; return `<div class="form-grid">
+  <div class="hint-box">当前状态：<strong>${r.status}</strong>${r.constraints.compliance?'':'（合规未过审，不可进入研发中）'} · 研发顺序：需求提出 → 需求排期 → 需求评审 → 研发中 → 测试中 → 待上线 → 已上线</div>
+  <div class="form-field"><label>状态流转</label><div style="display:flex;gap:8px;flex-wrap:wrap">${flow.filter(s=>s!==r.status).map(s=>`<button class="btn btn-sm btn-ghost" onclick="flowStatus('${r.id}','${s}')" ${(s==='研发中'&&!r.constraints.compliance)?'disabled':''}>→ ${s}</button>`).join('')}${r.status!=='已否决'?`<button class="btn btn-sm btn-danger" onclick="flowStatus('${r.id}','已否决')">否决</button>`:''}</div></div>
   <div class="form-field"><label>更新进展</label><div style="display:flex;gap:8px"><input type="text" id="progNote" placeholder="记录最新进展"><button class="btn btn-sm btn-primary" onclick="updateProgress('${r.id}')">提交</button></div></div>
   <div class="divider"></div>
   <div class="card-head" style="padding:0;border:none;margin-bottom:6px"><h2>进度时间线</h2></div>
@@ -1156,8 +1188,7 @@ function drawerProgress(r){ const logs=state.progressLogs.filter(p=>p.reqId===r.
 </div>`; }
 async function flowStatus(id,toStatus){
   const r=state.requirements.find(x=>x.id===id); if(!r)return;
-  if(toStatus==='进行中'&&!r.constraints.compliance){ toast('合规评审未过审，不可进入进行中'); return; }
-  if(toStatus==='已验证'&&!r.metricActual){ toast('请先填写指标实际达成值'); return; }
+  if(toStatus==='研发中'&&!r.constraints.compliance){ toast('合规评审未过审，不可进入研发中'); return; }
   if(toStatus==='已否决'){ const reason=await promptDialog('否决理由','必填'); if(!reason)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:'已否决',note:reason,operator:currentUser?currentUser.name:'—'}; r.status='已否决'; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); renderDrawerPane(); renderAll(); toast('已否决'); return; }
   const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus,note:'状态流转',operator:currentUser?currentUser.name:'—'}; r.status=toStatus; state.progressLogs.unshift(pl);
   if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
@@ -1168,6 +1199,151 @@ async function deleteReq(id){ const ok=await confirmDialog('删除需求','将�
 function loadReqToFormById(id){ const r=state.requirements.find(x=>x.id===id); if(r)loadReqToForm(r); }
 function loadReqToForm(r){ closeDrawer(); document.getElementById('inTitle').value=r.title; document.getElementById('inDesc').value=r.desc; selectedLevels=(r.levels||[]).slice(); selectedKind=r.kind||'需求'; document.querySelectorAll('#levelChips .chip').forEach(c=>c.className='chip'+(selectedLevels.includes(c.dataset.level)?' on-'+c.dataset.level:'')); document.querySelectorAll('#kindChips .chip').forEach(c=>c.className='chip'+(c.dataset.kind===selectedKind?' on-kind':'')); document.getElementById('inNecessary').value=r.necessary||'yes'; document.getElementById('inCore').value=r.core||'yes'; document.getElementById('inMetric').value=r.metric||''; if(r.score){ setRadio('sV',r.score.V); setRadio('sU',r.score.U); setRadio('sC',r.score.C); setRadio('sE',r.score.E); } document.getElementById('inLogic').checked=r.constraints.logic; document.getElementById('inConsistency').checked=r.constraints.consistency; document.getElementById('inCompliance').checked=r.constraints.compliance; toggleScoreGrid(); location.hash='#/input'; toast('已载入，修改后重新 AI 判断入库'); }
 function setRadio(name,val){ const el=document.querySelector(`input[name="${name}"][value="${val}"]`); if(el)el.checked=true; }
+
+/* ============ 人天投入 + 季度作战甘特 ============ */
+function drawerEffort(r){
+  const logs=(r.effortLogs||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
+  const today=new Date().toISOString().slice(0,10);
+  return `<div class="form-grid">
+  <div class="hint-box">累计实际投入：<b style="font-size:16px">${fmtDays(effortTotal(r))}</b> 人天 · 优先级只是建议排序，这里记录真实研发消耗</div>
+  <div class="form-field"><label>排期（甘特图横条区间）</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="field-input" id="efStart" style="width:160px" value="${r.planStart||''}"><span>→</span><input type="date" class="field-input" id="efEnd" style="width:160px" value="${r.deadline||''}"><button class="btn btn-sm btn-primary" onclick="saveSchedule('${r.id}')">保存排期</button></div><div class="form-hint">未填排期时，甘特图按整季区间展示</div></div>
+  <div class="divider"></div>
+  <div class="form-field"><label>填报人天（累计留痕）</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="date" class="field-input" id="efDate" style="width:150px" value="${today}"><input type="number" class="field-input" id="efDays" min="0.5" step="0.5" placeholder="人天" style="width:90px"><input type="text" class="field-input" id="efNote" placeholder="做了什么（选填）" style="flex:1;min-width:140px"><button class="btn btn-sm btn-primary" onclick="addEffort('${r.id}')">＋ 填报</button></div></div>
+  ${logs.length?`<div class="timeline">`+logs.map(l=>`<div class="tl-item"><div class="tl-head">${esc(l.date||'')} · ${esc(l.operator||'—')} · <b>+${l.days} 人天</b></div>${l.note?`<div style="font-size:13px">${esc(l.note)}</div>`:''}</div>`).join('')+`</div>`:'<div class="empty-row">暂无人天填报</div>'}
+</div>`;
+}
+async function addEffort(id){
+  const r=state.requirements.find(x=>x.id===id); if(!r)return;
+  const days=parseFloat(document.getElementById('efDays').value);
+  const date=document.getElementById('efDate').value||new Date().toISOString().slice(0,10);
+  const note=document.getElementById('efNote').value.trim();
+  if(!(days>0)){ toast('请填写有效人天（>0）'); return; }
+  if(!Array.isArray(r.effortLogs))r.effortLogs=[];
+  r.effortLogs.push({id:uid(),date,days,note,operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()});
+  if(cloud&&currentUser){ try{ await upsertRequirement(r); }catch(e){ toast('云端同步失败'); } }
+  saveLocal(); renderDrawerPane(); renderAll(); toast('已填报 '+days+' 人天');
+}
+async function saveSchedule(id){
+  const r=state.requirements.find(x=>x.id===id); if(!r)return;
+  const s=document.getElementById('efStart').value||null, e=document.getElementById('efEnd').value||null;
+  if(s&&e&&s>e){ toast('计划开始不能晚于计划截止'); return; }
+  r.planStart=s; r.deadline=e;
+  if(cloud&&currentUser){ try{ await upsertRequirement(r); }catch(e){ toast('云端同步失败'); } }
+  saveLocal(); renderDrawerPane(); renderAll(); toast('排期已保存');
+}
+let ganttCycleId=null;
+async function upsertCyclePlan(cp){ if(!cloud||!currentUser)return; const {error}=await cloud.database.from('cycle_plans').upsert({id:cp.id,cycle:cp.cycle,status:cp.status||'作战中',capacity:cp.capacity,items:cp.items||[],snapshot:cp.snapshot||null,published_by:cp.publishedBy||null,published_at:cp.publishedAt||null,review_note:cp.reviewNote||''}); if(error)throw error; }
+async function persistCycle(cp){ saveLocal(); if(cloud&&currentUser){ try{ await upsertCyclePlan(cp); }catch(e){ toast('云端同步失败'); } } renderGantt(); }
+function selectCycle(id){ ganttCycleId=id; renderGantt(); }
+function renderGantt(){
+  const tabs=document.getElementById('cycleTabs'), body=document.getElementById('ganttBody');
+  if(!tabs||!body)return;
+  const plans=state.cyclePlans.slice().sort((a,b)=>(b.cycle||'').localeCompare(a.cycle||''));
+  if(!plans.length){ tabs.innerHTML=''; ganttCycleId=null; body.innerHTML='<div class="card"><div class="card-body"><div class="empty-row" style="padding:30px">还没有季度作战清单。点击右上角「＋ 新建季度」创建（如 2026Q4），再把决定投入的需求加进来。</div></div></div>'; return; }
+  if(!ganttCycleId||!plans.find(p=>p.id===ganttCycleId))ganttCycleId=plans[0].id;
+  tabs.innerHTML=plans.map(p=>`<button class="chip${p.id===ganttCycleId?' on-kind':''}" onclick="selectCycle('${p.id}')">${esc(p.cycle)} · ${(p.items||[]).length}项</button>`).join('');
+  const cp=plans.find(p=>p.id===ganttCycleId);
+  const range=quarterRange(cp.cycle);
+  const items=(cp.items||[]).map(id=>state.requirements.find(r=>r.id===id&&!r.deleted)).filter(Boolean);
+  const totalEffort=items.reduce((s,r)=>s+effortTotal(r),0);
+  if(!range){ body.innerHTML='<div class="card"><div class="card-body"><div class="empty-row">季度格式应为 YYYYQn（如 2026Q4），当前值「'+esc(cp.cycle)+'」无法解析。</div></div></div>'; return; }
+  body.innerHTML=`
+  <div class="card" style="margin-bottom:12px"><div class="card-body" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+    <div><b style="font-size:16px">${esc(cp.cycle)}</b><div style="font-size:12px;color:var(--ink-3)">${range.start} → ${range.end}</div></div>
+    <div style="font-size:12.5px">作战清单 <b>${items.length}</b> / 容量 <input type="number" min="1" max="10" value="${cp.capacity||5}" style="width:56px" class="field-input" onchange="setCapacity('${cp.id}',this.value)"></div>
+    <div style="font-size:12.5px">累计投入 <b>${fmtDays(totalEffort)}</b> 人天</div>
+    <div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-sm btn-primary" onclick="openAddReqModal()">＋ 添加需求</button><button class="btn btn-sm btn-danger" onclick="deleteCycle('${cp.id}')">删除季度</button></div>
+  </div></div>
+  <div class="card" style="margin-bottom:12px"><div class="card-head"><h2>作战清单</h2><span class="head-note">进入清单 = 决定投入 · 优先级列仅为 AI 建议排序</span></div><div class="card-body">
+    <table class="ledger"><thead><tr><th>需求</th><th>建议优先级</th><th>状态</th><th>负责人</th><th>人天</th><th>排期</th><th></th></tr></thead><tbody>
+    ${items.length?items.map(r=>`<tr onclick="openDrawer('${r.id}')"><td><span class="req-title">${esc(r.title)}</span></td><td><span class="pill pill-${r.priority||'P3'}">${r.priority||'—'}</span></td><td><span class="pill pill-st-${r.status}">${r.status}</span></td><td>${esc(r.owner||'—')}</td><td class="mono-cell">${fmtDays(effortTotal(r))}</td><td style="white-space:nowrap">${r.planStart||'…'} → ${r.deadline||'…'}</td><td><button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();removeFromCycle('${r.id}')">移出</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty-row">清单为空。点「＋ 添加需求」从台账挑选决定投入的需求。</td></tr>'}
+    </tbody></table>
+  </div></div>
+  <div class="card"><div class="card-head"><h2>甘特图</h2><span class="head-note">横条 = 计划开始 → 计划截止 · 颜色 = 研发状态 · 点击查看明细</span></div><div class="card-body">
+    ${ganttChartHtml(items,range)}
+  </div></div>`;
+}
+function ganttChartHtml(items,range){
+  if(!items.length)return '<div class="empty-row" style="padding:24px">加入需求后这里展示时间轴。</div>';
+  const t0=new Date(range.start+'T00:00:00').getTime(), t1=new Date(range.end+'T00:00:00').getTime()+86400000;
+  const span=t1-t0;
+  const pct=t=>Math.max(0,Math.min(100,(t-t0)/span*100));
+  const today=new Date(); today.setHours(0,0,0,0);
+  const todayPct=(today.getTime()>=t0&&today.getTime()<t1)?pct(today.getTime()):null;
+  const months=[]; const d=new Date(t0);
+  while(d.getTime()<t1){ const pos=pct(d.getTime()); if(todayPct==null||Math.abs(pos-todayPct)>5)months.push({label:(d.getMonth()+1)+'月',pos}); d.setMonth(d.getMonth()+1); }
+  const legend=STATUS_FLOW.concat(['已否决']).map(s=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--ink-2)"><span style="width:10px;height:10px;border-radius:3px;background:${STATUS_COLORS[s]}"></span>${s}</span>`).join('');
+  const rows=items.map(r=>{
+    const hasDates=r.planStart||r.deadline;
+    const s=r.planStart?new Date(r.planStart+'T00:00:00').getTime():t0;
+    const e=r.deadline?new Date(r.deadline+'T00:00:00').getTime()+86400000:t1;
+    const left=pct(Math.max(s,t0)), right=pct(Math.min(e,t1));
+    const width=Math.max(right-left,1.5);
+    const color=STATUS_COLORS[r.status]||'#6B7280';
+    const tip=(r.planStart||'未设开始')+' → '+(r.deadline||'未设截止')+' · '+r.status+' · '+fmtDays(effortTotal(r))+' 人天';
+    return `<div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0">
+      <div style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" title="${esc(r.title)}" onclick="openDrawer('${r.id}')">${esc(r.title)}</div>
+      <div style="position:relative;height:22px;background:var(--surface-2);border-radius:6px;cursor:pointer" onclick="openDrawer('${r.id}')" title="${esc(tip)}">
+        ${todayPct!=null?`<div style="position:absolute;left:${todayPct}%;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--red);opacity:.55"></div>`:''}
+        <div style="position:absolute;left:${left}%;width:${width}%;top:2px;bottom:2px;border-radius:5px;background:${color};${hasDates?'':'opacity:.5;'}display:flex;align-items:center;justify-content:center;overflow:hidden">
+          <span style="font-size:10.5px;color:#fff;white-space:nowrap;padding:0 6px">${r.status}${effortTotal(r)?' · '+fmtDays(effortTotal(r))+'人天':''}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">${legend}</div>
+  <div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;margin-bottom:4px"><div></div><div style="position:relative;height:16px">${months.map(m=>`<span style="position:absolute;left:${m.pos}%;font-size:11px;color:var(--ink-3);transform:translateX(2px)">${m.label}</span>`).join('')}${todayPct!=null?`<span style="position:absolute;left:${todayPct}%;font-size:10px;color:var(--red);transform:translateX(-50%)">今天</span>`:''}</div></div>
+  ${rows}`;
+}
+function openCycleModal(){
+  const mask=document.getElementById('modalMask'),box=document.getElementById('modalContent');
+  box.innerHTML=`<h3>新建季度作战清单</h3>
+  <div class="form-field" style="margin-bottom:10px"><label>季度（格式 YYYYQn）</label><input type="text" id="cyName" class="field-input" style="margin-top:6px" value="${currentCycle()}" placeholder="如 2026Q4"></div>
+  <div class="form-field" style="margin-bottom:16px"><label>容量（1–10，默认 5）</label><input type="number" id="cyCap" class="field-input" min="1" max="10" value="5" style="margin-top:6px;width:100px"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" onclick="cycleDlgRes(false)">取消</button><button class="btn btn-primary" onclick="cycleDlgRes(true)">创建</button></div>`;
+  mask.classList.add('show');
+  window.cycleDlgRes=async v=>{
+    if(!v){ mask.classList.remove('show'); return; }
+    const name=document.getElementById('cyName').value.trim().toUpperCase();
+    const cap=Math.max(1,Math.min(10,parseInt(document.getElementById('cyCap').value)||5));
+    if(!quarterRange(name)){ toast('季度格式应为 YYYYQn，如 2026Q4'); return; }
+    if(state.cyclePlans.find(p=>p.cycle===name)){ toast('该季度已存在'); return; }
+    const cp={id:uid(),cycle:name,status:'作战中',capacity:cap,items:[],snapshot:null,publishedBy:null,publishedAt:null,reviewNote:''};
+    state.cyclePlans.push(cp); ganttCycleId=cp.id;
+    mask.classList.remove('show');
+    await persistCycle(cp); toast('已创建 '+name);
+  };
+}
+async function setCapacity(id,v){ const cp=state.cyclePlans.find(p=>p.id===id); if(!cp)return; cp.capacity=Math.max(1,Math.min(10,parseInt(v)||5)); await persistCycle(cp); }
+function openAddReqModal(){
+  const cp=state.cyclePlans.find(p=>p.id===ganttCycleId); if(!cp)return;
+  const mask=document.getElementById('modalMask'),box=document.getElementById('modalContent');
+  box.innerHTML=`<h3>添加到 ${esc(cp.cycle)} 作战清单</h3><div style="font-size:12px;color:var(--ink-3);margin-bottom:10px">按建议得分排序 · 加入清单代表决定投入 · 容量 ${cp.capacity}</div><div id="addReqList" style="max-height:340px;overflow:auto"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost" onclick="document.getElementById('modalMask').classList.remove('show')">关闭</button></div>`;
+  mask.classList.add('show'); renderAddReqList();
+}
+function renderAddReqList(){
+  const cp=state.cyclePlans.find(p=>p.id===ganttCycleId); const el=document.getElementById('addReqList'); if(!cp||!el)return;
+  const cand=state.requirements.filter(r=>!r.deleted&&r.kind==='需求'&&!(cp.items||[]).includes(r.id)).sort((a,b)=>(b.priorityScore||0)-(a.priorityScore||0));
+  el.innerHTML=cand.length?cand.map(r=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)"><span class="pill pill-${r.priority||'P3'}">${r.priority||'—'}</span><span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.title)}">${esc(r.title)}</span><span class="pill pill-st-${r.status}">${r.status}</span><button class="btn btn-sm btn-primary" onclick="addToCycle('${r.id}')">＋</button></div>`).join(''):'<div class="empty-row">没有可添加的需求（全部已在清单或台账为空）</div>';
+}
+async function addToCycle(reqId){
+  const cp=state.cyclePlans.find(p=>p.id===ganttCycleId); if(!cp)return;
+  if((cp.items||[]).length>=(cp.capacity||5)){ toast('容量已满（'+cp.capacity+'），可调大容量或先移出条目'); return; }
+  cp.items=cp.items||[]; if(!cp.items.includes(reqId))cp.items.push(reqId);
+  await persistCycle(cp); renderAddReqList(); toast('已加入作战清单');
+}
+async function removeFromCycle(reqId){
+  const cp=state.cyclePlans.find(p=>p.id===ganttCycleId); if(!cp)return;
+  cp.items=(cp.items||[]).filter(id=>id!==reqId);
+  await persistCycle(cp); toast('已移出清单（需求保留在台账）');
+}
+async function deleteCycle(id){
+  const cp=state.cyclePlans.find(p=>p.id===id); if(!cp)return;
+  const ok=await confirmDialog('删除季度','将删除 '+cp.cycle+' 作战清单（需求本身保留在台账）。确认？'); if(!ok)return;
+  state.cyclePlans=state.cyclePlans.filter(p=>p.id!==id);
+  if(cloud&&currentUser){ try{ await cloud.database.from('cycle_plans').delete().eq('id',id); }catch(e){ toast('云端删除失败'); } }
+  ganttCycleId=null; saveLocal(); renderGantt(); toast('已删除');
+}
 
 async function batchRejudge(){ const stale=state.requirements.filter(r=>r.stale&&!r.deleted&&r.kind==='需求'); if(!stale.length){ toast('无待重判需求'); return; } const ok=await confirmDialog('批量重判','将按原始输入对 '+stale.length+' 条需求重算得分，生成 source=批量重判 的判断记录。确认？'); if(!ok)return; for(const r of stale){ const j=aiJudge(r); const newP=j.priority; const jObj={id:uid(),reqId:r.id,source:'批量重判',inputSnapshot:r,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:null,aiPriority:newP,finalPriority:newP,overrideReason:null,operator:currentUser?currentUser.name:'—'}; r.priority=newP; r.priorityScore=j.score; r.completeness=j.completeness; r.stale=false; state.judgments.unshift(jObj); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),upsertJudgment(jObj)]); }catch(e){} } } saveLocal(); renderAll(); toast('已重判 '+stale.length+' 条'); }
 
@@ -1197,9 +1373,9 @@ function renderLevelDonut(){
 }
 function renderWorkProgress(){
   const el=document.getElementById('workProgress'); if(!el)return;
-  const active=state.requirements.filter(r=>!r.deleted&&r.status==='进行中');
-  if(!active.length){ el.innerHTML='<div class="empty-row" style="padding:20px">暂无进行中的需求</div>'; return; }
-  el.innerHTML=active.slice(0,5).map(r=>{ const pct=r.status==='进行中'?60:80; return `<div class="bar-row" style="grid-template-columns:minmax(0,1fr) 1fr 40px"><span class="work-title" title="${esc(r.title)}">${esc(r.title)}</span><div class="bar-track"><div class="work-fill" style="width:${pct}%"></div></div><span class="work-pct">${pct}%</span></div>`; }).join('');
+  const active=state.requirements.filter(r=>!r.deleted&&['需求排期','需求评审','研发中','测试中','待上线'].includes(r.status));
+  if(!active.length){ el.innerHTML='<div class="empty-row" style="padding:20px">暂无推进中的需求</div>'; return; }
+  el.innerHTML=active.slice(0,5).map(r=>{ const pct=STATUS_PCT[r.status]||0; return `<div class="bar-row" style="grid-template-columns:minmax(0,1fr) 1fr 40px"><span class="work-title" title="${esc(r.title)}">${esc(r.title)}</span><div class="bar-track"><div class="work-fill" style="width:${pct}%"></div></div><span class="work-pct">${pct}%</span></div>`; }).join('');
 }
 function renderQuality(){
   const el=document.getElementById('qualityWrap'); if(!el)return;
@@ -1214,7 +1390,7 @@ function renderQuality(){
 function renderFeed(){
   const el=document.getElementById('activityFeed'); if(!el)return;
   const logs=state.progressLogs.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,12);
-  const items=logs.map(l=>{ const r=state.requirements.find(x=>x.id===l.reqId); const color=l.toStatus==='已否决'?'#DC2626':(l.toStatus==='已验证'?'#16A34A':'#0D9488'); return `<div class="feed-item"><span class="feed-dot" style="background:${color}"></span><div class="feed-body">${r?`<b>${esc(r.title)}</b> · `:''}${l.fromStatus?'从 '+l.fromStatus+' ':''}${l.toStatus?'→ '+l.toStatus:''}${l.note?' · '+esc(l.note):''}</div><span class="feed-time">${fmtTime(l.createdAt)}</span></div>`; }).join('');
+  const items=logs.map(l=>{ const r=state.requirements.find(x=>x.id===l.reqId); const color=l.toStatus==='已否决'?'#DC2626':(l.toStatus==='已上线'?'#16A34A':'#0D9488'); return `<div class="feed-item"><span class="feed-dot" style="background:${color}"></span><div class="feed-body">${r?`<b>${esc(r.title)}</b> · `:''}${l.fromStatus?'从 '+l.fromStatus+' ':''}${l.toStatus?'→ '+l.toStatus:''}${l.note?' · '+esc(l.note):''}</div><span class="feed-time">${fmtTime(l.createdAt)}</span></div>`; }).join('');
   const c=document.getElementById('feedCount'); if(c)c.textContent=logs.length+' 条';
   el.innerHTML=items||'<div class="empty-row">暂无动态</div>';
 }
@@ -1235,7 +1411,7 @@ async function runSemanticCheck(){ if(!cloud||!currentUser){ toast('请先登录
 function renderSemanticResult(data){ const risks=Array.isArray(data.risks)?data.risks:[]; const packaging=data.packaging||{}; const conclusion=data.conclusion||''; const lc={高:'#DC2626',中:'#EA580C',低:'#6B7280'}; const riskItems=risks.length?risks.map(r=>{ const c=lc[r.level]||'#6B7280'; return `<div class="sem-risk" style="border-left:3px solid ${c}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="pill" style="background:${c}18;color:${c}">${r.level||'?'}</span><span class="pill pill-info">${r.category||'其他'}</span><strong style="font-size:13px">${esc(r.title||'')}</strong></div><div style="font-size:12.5px;color:var(--ink-2);margin-top:4px">${esc(r.detail||'')}</div></div>`; }).join(''):'<div class="hint-box" style="margin-top:8px">✅ 未识别到明显隐藏风险</div>'; const packagingHtml=packaging.suspected?`<div class="hint-box warn" style="margin-top:8px">⚠️ 疑似「体验包装成生死」：${esc(packaging.reason||'')}</div>`:''; return `<div style="margin-top:10px">${riskItems}</div>${packagingHtml}${conclusion?`<div class="hint-box" style="margin-top:8px"><strong>结论：</strong>${esc(conclusion)}</div>`:''}`; }
 
 function exportData(){ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='需求台账-备份-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); URL.revokeObjectURL(a.href); toast('已导出备份'); }
-function importData(e){ const f=e.target.files[0]; if(!f)return; const reader=new FileReader(); reader.onload=()=>{ try{ const d=JSON.parse(reader.result); if(d.requirements)state.requirements=d.requirements; if(d.judgments)state.judgments=d.judgments; if(d.progressLogs)state.progressLogs=d.progressLogs; if(d.thresholds)state.thresholds=d.thresholds; saveLocal(); renderAll(); toast('导入成功（本机）'); }catch(err){ toast('导入失败'); } }; reader.readAsText(f); e.target.value=''; }
+function importData(e){ const f=e.target.files[0]; if(!f)return; const reader=new FileReader(); reader.onload=()=>{ try{ const d=JSON.parse(reader.result); if(d.requirements)state.requirements=d.requirements; if(d.judgments)state.judgments=d.judgments; if(d.progressLogs)state.progressLogs=d.progressLogs; if(d.thresholds)state.thresholds=d.thresholds; if(d.cyclePlans)state.cyclePlans=d.cyclePlans; if(d.tagDict)state.tagDict=d.tagDict; migrateState(); saveLocal(); renderAll(); toast('导入成功（本机）'); }catch(err){ toast('导入失败'); } }; reader.readAsText(f); e.target.value=''; }
 
 function confirmDialog(title,msg){ return new Promise(res=>{ const mask=document.getElementById('modalMask'),box=document.getElementById('modalContent'); box.innerHTML=`<h3>${esc(title)}</h3><p style="font-size:13px;color:var(--ink-2);margin-bottom:18px">${esc(msg)}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" onclick="dlgRes(false)">取消</button><button class="btn btn-primary" onclick="dlgRes(true)">确定</button></div>`; mask.classList.add('show'); window.dlgRes=v=>{ mask.classList.remove('show'); res(v); }; }); }
 function promptDialog(title,msg){ return new Promise(res=>{ const mask=document.getElementById('modalMask'),box=document.getElementById('modalContent'); box.innerHTML=`<h3>${esc(title)}</h3><div class="form-field" style="margin-bottom:16px"><label>${esc(msg)}</label><input type="text" id="dlgInput" style="margin-top:6px"></div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" onclick="dlgRes2(false)">取消</button><button class="btn btn-primary" onclick="dlgRes2(true)">确定</button></div>`; mask.classList.add('show'); window.dlgRes2=v=>{ const val=v?document.getElementById('dlgInput').value.trim():''; mask.classList.remove('show'); res(val); }; }); }
@@ -1246,10 +1422,10 @@ function fmtTime(t){ if(!t)return '—'; try{ return new Date(t).toLocaleString(
 function toast(msg){ const z=document.getElementById('toastZone'); if(!z)return; const t=document.createElement('div'); t.className='toast'; t.innerHTML=`<svg class="ic"><use href="#i-check"/></svg><span>${esc(msg)}</span>`; z.appendChild(t); setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(8px)'; t.style.transition='all .3s var(--ease)'; setTimeout(()=>t.remove(),300); },2400); }
 
 function setActiveRoute(route){ document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.route===route)); document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+route)); }
-function handleRoute(){ const h=location.hash||'#/dashboard'; const route=h.replace('#/','').split('/')[0]||'dashboard'; if(['dashboard','ledger','input','confirm','kanban','framework','import'].includes(route)){ setActiveRoute(route); if(route==='confirm')renderConfirm(); if(route==='ledger')renderLedger(); if(route==='kanban')renderKanban(); if(route==='framework')renderFramework(); if(route==='import')renderImport(); } else { setActiveRoute('dashboard'); } }
+function handleRoute(){ const h=location.hash||'#/dashboard'; const route=h.replace('#/','').split('/')[0]||'dashboard'; if(['dashboard','ledger','input','confirm','kanban','gantt','framework','import'].includes(route)){ setActiveRoute(route); if(route==='confirm')renderConfirm(); if(route==='ledger')renderLedger(); if(route==='kanban')renderKanban(); if(route==='gantt')renderGantt(); if(route==='framework')renderFramework(); if(route==='import')renderImport(); } else { setActiveRoute('dashboard'); } }
 window.addEventListener('hashchange',handleRoute);
 
-function renderAll(){ renderDash(); renderLedger(); renderKanban(); renderFramework(); renderBizSelect(); renderCopilot(); }
+function renderAll(){ renderDash(); renderLedger(); renderKanban(); renderGantt(); renderFramework(); renderBizSelect(); renderCopilot(); }
 function initNav(){ document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>{ if(n.dataset.route)location.hash='#/'+n.dataset.route; })); }
 
 /* ============ Excel 导入（M4）逻辑 ============ */
@@ -1620,10 +1796,10 @@ async function batchIntake(){
     const dup=state.requirements.find(x=>x.title===req.title&&!x.deleted);
     if(dup){ fail++; failRows.push({row:r.idx,reason:'同名需求已存在「'+req.title+'」'}); r.status='failed'; r.failReason='同名'; continue; }
     if(r.norm.bizLine)registerBizLine(r.norm.bizLine);
-    const reqObj=Object.assign({},req,{ id:uid(),priority:j.priority,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'待启动',owner:r.norm.owner||(currentUser?currentUser.name:''),deadline:null,progressNote:'',stale:false,deleted:false,escalation:null,bizLine:r.norm.bizLine||'' });
+    const reqObj=Object.assign({},req,{ id:uid(),priority:j.priority,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner:r.norm.owner||(currentUser?currentUser.name:''),planStart:null,effortLogs:[],deadline:null,progressNote:'',stale:false,deleted:false,escalation:null,bizLine:r.norm.bizLine||'' });
     const jObj={id:uid(),reqId:reqObj.id,source:'excel导入',inputSnapshot:req,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:r.semantic||null,aiPriority:j.priority,finalPriority:reqObj.priority,overrideReason:null,operator:currentUser?currentUser.name:'—'};
     state.requirements.unshift(reqObj); state.judgments.unshift(jObj);
-    const pl={id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'待启动',note:'excel导入入库',operator:currentUser?currentUser.name:'—'};
+    const pl={id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'excel导入入库',operator:currentUser?currentUser.name:'—'};
     state.progressLogs.unshift(pl);
     if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(reqObj),upsertJudgment(jObj),insertProgressLog(pl)]); }catch(e){} }
     success++;
@@ -1660,7 +1836,7 @@ function downloadFailCSV(){
 function resetImport(){ importState=null; renderImport(); }
 
 const SEED_DATA={"thresholds":[{"p":"P0","name":"本期必做","min":25,"max":999},{"p":"P1","name":"本期排入","min":10,"max":25},{"p":"P2","name":"需求池","min":3,"max":10},{"p":"P3","name":"暂缓","min":0,"max":3}],"requirements":[{"kind":"需求","title":"BBC重构-商详升级、搜索结果页升级","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城","id":"dt-AQG9SwUWdz","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"BBC重构-商品列表以商品组件升级","desc":"注意：装修组件还需做SPU选品到SKU选品的升级","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城","id":"dt-Osj7QURR8u","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"C商城数据埋点","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城","id":"dt-TqT5j4okHM","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"商城数据统计及漏斗分析","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台","id":"dt-sMccSLi0v0","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"代发订单合并与售后功能补齐（代发售后、代发售后上门取件、代发售后理赔）","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端","id":"dt-4S8h7SXTM4","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"增设售后和理赔订单","desc":"方便会员售后管理，快速跟进进行中的售后单和理赔单","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"会员端","id":"dt-qmwBeNWCTN","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"新增电影组件","desc":"丰富商城装修，自动动态运营电影资源在商城的展现","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、站点-商城运营中心","id":"dt-P0RxQ4tRTV","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"新增秒杀组件","desc":"丰富商城装修，针对商城的运营活动可以更灵活应用","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、站点-商城运营中心","id":"dt-vPoLIOrP8U","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"专款专用","desc":"商城额度升级为多额度的形式，每个额度对应不同的适用范围，订单支付时可选","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心","id":"dt-63mk7ccaux","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"小程序/H5/APP内嵌等多方式兼容","desc":"适配不同终端下的运营规则，如APP要补充隐私协议，增设用户注销入口、个人中心头像可直接授权等","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心","id":"dt-Ufmf5PPEPE","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"礼包选品升级","desc":"礼包商品支持选择多规格商品","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心","id":"dt-PVG3pVnURa","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"礼包履约升级","desc":"礼包发货支持分包裹发货与物流查看，注意：涉及退货退款规则","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心","id":"dt-Ny0hbqEMn4","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"平台商品池应用与运营规则细化","desc":"平台侧运营通用商品池，可被会员直接复用，也可用于平台商城模板搭建，注意：复用时可增设过滤条件","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端","id":"dt-BQqDwuqw33","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"京东发票合规改造","desc":"1.后续订单产生运费都是分摊到商品中的\n2.0税商品没有运费，也不参与分摊计算\n3.所有分摊都是按含税价计算比例分摊","levels":["L1"],"highest":"L1","necessary":"yes","core":"yes","metric":"","score":{"V":5,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端、站点-商城运营中心","id":"dt-TrHeQAANwK","priority":"P0","priorityScore":5,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"系统拆分独立运营","desc":"飞象主体运营采发发系统，万鲤主体运营分采通系统，从会员合同签定-开通流程-会员权益-财务-下单-开票结算，全链路拆分","levels":["L1"],"highest":"L1","necessary":"yes","core":"yes","metric":"","score":{"V":5,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端","id":"dt-FLC1V4m33x","priority":"P0","priorityScore":5,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"预付款升级","desc":"配合系统拆分，进行新老主体预付款的迁移升级","levels":["L1"],"highest":"L1","necessary":"yes","core":"yes","metric":"","score":{"V":5,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端","id":"dt-pV9EqlExGi","priority":"P0","priorityScore":5,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"礼包兑换页面样式升级","desc":"注意：商品展示规则与C商城有差别","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心","id":"dt-uZmnWbR22Z","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"卡券绑定页样式升级","desc":"绑定流程交互优化以及增加扫一扫绑定","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心","id":"dt-x7PxPRVCpX","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"东方甄选资源接入","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、会员端、站点-商城运营中心","id":"dt-e1HgSH9aWd","priority":"P3","priorityScore":1,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"},{"kind":"需求","title":"电影新渠道资源接入","desc":"商务洽谈中","levels":["L3"],"highest":"L3","necessary":"yes","core":"yes","metric":"","score":{"V":3,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、会员端、站点-商城运营中心","id":"dt-VGSmpdWg4D","priority":"P2","priorityScore":3,"completeness":"待补全","status":"待启动","owner":"朱萍萍","deadline":null,"progressNote":"来源：钉钉收集表「买家侧需求管理」· AI 预判值待人工复核","metricActual":null,"escalation":null,"stale":false,"deleted":false,"createdAt":"2026-12-03T08:10:12.348Z","updatedAt":"2026-12-03T08:10:12.348Z"}],"judgments":[{"id":"j-dt-AQG9SwUWdz","reqId":"dt-AQG9SwUWdz","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"BBC重构-商详升级、搜索结果页升级","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-Osj7QURR8u","reqId":"dt-Osj7QURR8u","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"BBC重构-商品列表以商品组件升级","desc":"注意：装修组件还需做SPU选品到SKU选品的升级","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-TqT5j4okHM","reqId":"dt-TqT5j4okHM","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"C商城数据埋点","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-sMccSLi0v0","reqId":"dt-sMccSLi0v0","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"商城数据统计及漏斗分析","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-4S8h7SXTM4","reqId":"dt-4S8h7SXTM4","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"代发订单合并与售后功能补齐（代发售后、代发售后上门取件、代发售后理赔）","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-qmwBeNWCTN","reqId":"dt-qmwBeNWCTN","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"增设售后和理赔订单","desc":"方便会员售后管理，快速跟进进行中的售后单和理赔单","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"会员端"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-P0RxQ4tRTV","reqId":"dt-P0RxQ4tRTV","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"新增电影组件","desc":"丰富商城装修，自动动态运营电影资源在商城的展现","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-vPoLIOrP8U","reqId":"dt-vPoLIOrP8U","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"新增秒杀组件","desc":"丰富商城装修，针对商城的运营活动可以更灵活应用","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-63mk7ccaux","reqId":"dt-63mk7ccaux","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"专款专用","desc":"商城额度升级为多额度的形式，每个额度对应不同的适用范围，订单支付时可选","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-Ufmf5PPEPE","reqId":"dt-Ufmf5PPEPE","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"小程序/H5/APP内嵌等多方式兼容","desc":"适配不同终端下的运营规则，如APP要补充隐私协议，增设用户注销入口、个人中心头像可直接授权等","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-PVG3pVnURa","reqId":"dt-PVG3pVnURa","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"礼包选品升级","desc":"礼包商品支持选择多规格商品","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-Ny0hbqEMn4","reqId":"dt-Ny0hbqEMn4","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"礼包履约升级","desc":"礼包发货支持分包裹发货与物流查看，注意：涉及退货退款规则","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-BQqDwuqw33","reqId":"dt-BQqDwuqw33","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"平台商品池应用与运营规则细化","desc":"平台侧运营通用商品池，可被会员直接复用，也可用于平台商城模板搭建，注意：复用时可增设过滤条件","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-TrHeQAANwK","reqId":"dt-TrHeQAANwK","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"京东发票合规改造","desc":"1.后续订单产生运费都是分摊到商品中的\n2.0税商品没有运费，也不参与分摊计算\n3.所有分摊都是按含税价计算比例分摊","levels":["L1"],"highest":"L1","necessary":"yes","core":"yes","metric":"","score":{"V":5,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L1（决定生死）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(5×3×1)÷3 = 5"},{"cls":"ok","label":"④ 优先级","detail":"R1：L1 一票优先 → P0（不参与排序）"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P0","finalPriority":"P0","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-FLC1V4m33x","reqId":"dt-FLC1V4m33x","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"系统拆分独立运营","desc":"飞象主体运营采发发系统，万鲤主体运营分采通系统，从会员合同签定-开通流程-会员权益-财务-下单-开票结算，全链路拆分","levels":["L1"],"highest":"L1","necessary":"yes","core":"yes","metric":"","score":{"V":5,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L1（决定生死）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(5×3×1)÷3 = 5"},{"cls":"ok","label":"④ 优先级","detail":"R1：L1 一票优先 → P0（不参与排序）"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P0","finalPriority":"P0","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-pV9EqlExGi","reqId":"dt-pV9EqlExGi","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"预付款升级","desc":"配合系统拆分，进行新老主体预付款的迁移升级","levels":["L1"],"highest":"L1","necessary":"yes","core":"yes","metric":"","score":{"V":5,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"运营管理后台、会员端"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L1（决定生死）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(5×3×1)÷3 = 5"},{"cls":"ok","label":"④ 优先级","detail":"R1：L1 一票优先 → P0（不参与排序）"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P0","finalPriority":"P0","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-uZmnWbR22Z","reqId":"dt-uZmnWbR22Z","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"礼包兑换页面样式升级","desc":"注意：商品展示规则与C商城有差别","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-x7PxPRVCpX","reqId":"dt-x7PxPRVCpX","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"卡券绑定页样式升级","desc":"绑定流程交互优化以及增加扫一扫绑定","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-e1HgSH9aWd","reqId":"dt-e1HgSH9aWd","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"东方甄选资源接入","desc":"","levels":["L4"],"highest":"L4","necessary":"yes","core":"yes","metric":"","score":{"V":1,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、会员端、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L4（体验提升）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(1×3×1)÷3 = 1"},{"cls":"warn","label":"④ 优先级","detail":"得分 1 → P3"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P3","finalPriority":"P3","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"j-dt-VGSmpdWg4D","reqId":"dt-VGSmpdWg4D","source":"收集表导入","inputSnapshot":{"kind":"需求","title":"电影新渠道资源接入","desc":"商务洽谈中","levels":["L3"],"highest":"L3","necessary":"yes","core":"yes","metric":"","score":{"V":3,"U":3,"C":1,"E":3},"constraints":{"logic":true,"consistency":true,"compliance":true},"bizLine":"C商城、运营管理后台、会员端、站点-商城运营中心"},"steps":[{"cls":"ok","label":"① 价值定性","detail":"判定为 L3（新增长）。"},{"cls":"err","label":"② 反刍·产出","detail":"指标缺失"},{"cls":"ok","label":"③ 量化打分","detail":"(3×3×1)÷3 = 3"},{"cls":"ok","label":"④ 优先级","detail":"得分 3 → P2"}],"risks":["反刍③：指标须含基线与目标，当前缺失 → completeness=待补全。"],"confidence":0.98,"semanticResult":null,"aiPriority":"P2","finalPriority":"P2","overrideReason":null,"operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"}],"progressLogs":[{"id":"pl-dt-AQG9SwUWdz","reqId":"dt-AQG9SwUWdz","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-Osj7QURR8u","reqId":"dt-Osj7QURR8u","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-TqT5j4okHM","reqId":"dt-TqT5j4okHM","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-sMccSLi0v0","reqId":"dt-sMccSLi0v0","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-4S8h7SXTM4","reqId":"dt-4S8h7SXTM4","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-qmwBeNWCTN","reqId":"dt-qmwBeNWCTN","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-P0RxQ4tRTV","reqId":"dt-P0RxQ4tRTV","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-vPoLIOrP8U","reqId":"dt-vPoLIOrP8U","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-63mk7ccaux","reqId":"dt-63mk7ccaux","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-Ufmf5PPEPE","reqId":"dt-Ufmf5PPEPE","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-PVG3pVnURa","reqId":"dt-PVG3pVnURa","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-Ny0hbqEMn4","reqId":"dt-Ny0hbqEMn4","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-BQqDwuqw33","reqId":"dt-BQqDwuqw33","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-TrHeQAANwK","reqId":"dt-TrHeQAANwK","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-FLC1V4m33x","reqId":"dt-FLC1V4m33x","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-pV9EqlExGi","reqId":"dt-pV9EqlExGi","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-uZmnWbR22Z","reqId":"dt-uZmnWbR22Z","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-x7PxPRVCpX","reqId":"dt-x7PxPRVCpX","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-e1HgSH9aWd","reqId":"dt-e1HgSH9aWd","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"},{"id":"pl-dt-VGSmpdWg4D","reqId":"dt-VGSmpdWg4D","fromStatus":null,"toStatus":"待启动","note":"钉钉收集表导入 · AI 预判待复核","operator":"AI 预判（待人工复核）","createdAt":"2026-12-03T08:10:12.348Z"}],"cyclePlans":[],"tagDict":[{"id":"tag-1","name":"C商城","aliases":[],"source":"导入","disabled":false},{"id":"tag-2","name":"运营管理后台","aliases":[],"source":"导入","disabled":false},{"id":"tag-3","name":"会员端","aliases":[],"source":"导入","disabled":false},{"id":"tag-4","name":"站点-商城运营中心","aliases":[],"source":"导入","disabled":false}],"synced":false};
-function boot(){ if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS)); loadLocal(); let hasLocal=false; try{ hasLocal=!!localStorage.getItem(LS_KEY); }catch(e){} if(!hasLocal){ state=Object.assign(state,JSON.parse(JSON.stringify(SEED_DATA))); saveLocal(); } if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS)); initNav(); toggleScoreGrid(); handleRoute(); renderAll(); (async function(){ await restoreAuth(); })(); }
+function boot(){ if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS)); loadLocal(); let hasLocal=false; try{ hasLocal=!!localStorage.getItem(LS_KEY); }catch(e){} if(!hasLocal){ state=Object.assign(state,JSON.parse(JSON.stringify(SEED_DATA))); saveLocal(); } migrateState(); if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS)); saveLocal(); initNav(); toggleScoreGrid(); handleRoute(); renderAll(); (async function(){ await restoreAuth(); })(); }
 boot();
 </script>
 </body>
