@@ -1,2 +1,3 @@
 .workbuddy/
 *.genie
+.seed-build/
