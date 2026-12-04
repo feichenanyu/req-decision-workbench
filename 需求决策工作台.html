@@ -818,7 +818,7 @@ const SYSTEM_PROMPT = '你是采发发（88buys）采购平台的资深产品风
 let cloud=null, currentUser=null;
 let state={thresholds:[],requirements:[],judgments:[],progressLogs:[],cyclePlans:[],tagDict:[],synced:false};
 let currentReqForLLM=null, semanticChecking=false, currentDraft=null;
-let drawerReqId=null, drawerTab='basic', selectedLevels=[], selectedBizLines=[], editingReqId=null, editingParentId=null, dependencyForId=null;
+let drawerReqId=null, drawerTab='basic', selectedLevels=[], selectedBizLines=[], editingReqId=null, editingParentId=null, dependencyForId=null, parentForId=null;
 const DEFAULT_THRESHOLDS=[{p:'P0',name:'本期必做',min:25,max:999},{p:'P1',name:'本期排入',min:10,max:25},{p:'P2',name:'需求池',min:3,max:10},{p:'P3',name:'可暂缓',min:0,max:3}];
 
 /* ============ Excel 导入（M4） ============ */
@@ -1181,6 +1181,7 @@ function renderLedger(){
 }
 function childrenCount(id){ return state.requirements.filter(x=>x.parentId===id&&!x.deleted).length; }
 function dependentsOf(id){ return state.requirements.filter(x=>x.dependsOn&&x.dependsOn.includes(id)&&!x.deleted); }
+function descendantsOf(id){ const res=[]; const walk=pid=>{ state.requirements.filter(x=>x.parentId===pid&&!x.deleted).forEach(x=>{ res.push(x.id); walk(x.id); }); }; walk(id); return res; }
 async function notifyDependents(id, note){
   const deps=dependentsOf(id); if(!deps.length)return;
   for(const d of deps){
@@ -1247,8 +1248,28 @@ function drawerBasic(r){ return `<div class="form-grid">
   </tbody></table>
   ${(()=>{const kids=state.requirements.filter(x=>x.parentId===r.id&&!x.deleted).sort((a,b)=>(b.priorityScore||0)-(a.priorityScore||0)); return kids.length?`<div class="card-head" style="padding:0;border:none;margin-top:12px;margin-bottom:6px"><h2>子需求（${kids.length}）</h2></div><div style="display:flex;flex-direction:column;gap:6px">${kids.map(k=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer" onclick="openDrawer('${k.id}')"><span class="pill pill-${k.priority||'P3'}">${k.priority||'—'}</span><span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k.title)}</span><span class="pill pill-st-${k.status}">${k.status}</span></div>`).join('')}</div>`:'';})()}
   ${(()=>{const deps=(r.dependsOn||[]).map(id=>state.requirements.find(x=>x.id===id)).filter(Boolean); return `<div class="card-head" style="padding:0;border:none;margin-top:12px;margin-bottom:6px"><h2>依赖需求（${deps.length}）</h2><span class="head-note">本需求依赖以下需求先行完成</span></div>${deps.length?`<div style="display:flex;flex-direction:column;gap:6px">${deps.map(d=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px"><span class="pill pill-${d.priority||'P3'}">${d.priority||'—'}</span><span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" onclick="openDrawer('${d.id}')">${esc(d.title)}</span><span class="pill pill-st-${d.status}">${d.status}</span><button class="btn btn-sm btn-ghost" onclick="removeDependency('${r.id}','${d.id}')">移除</button></div>`).join('')}</div>`:'<div class="empty-row" style="padding:10px">暂无依赖，点下方「＋ 添加依赖」选择前置需求</div>'}<button class="btn btn-sm btn-ghost" style="margin-top:8px" onclick="openDependencyModal('${r.id}')">＋ 添加依赖</button>`;})()}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-primary" onclick="newChildReq('${r.id}')">＋ 子需求</button><button class="btn btn-sm btn-ghost" onclick="loadReqToFormById('${r.id}')">✎ 编辑</button><button class="btn btn-sm btn-danger" onclick="deleteReq('${r.id}')">删除</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-primary" onclick="newChildReq('${r.id}')">＋ 子需求</button><button class="btn btn-sm btn-ghost" onclick="openParentModal('${r.id}')">更改父级</button><button class="btn btn-sm btn-ghost" onclick="loadReqToFormById('${r.id}')">✎ 编辑</button><button class="btn btn-sm btn-danger" onclick="deleteReq('${r.id}')">删除</button></div>
 </div>`; }
+function openParentModal(reqId){
+  parentForId=reqId;
+  const mask=document.getElementById('modalMask'),box=document.getElementById('modalContent');
+  box.innerHTML=`<h3>更改父级需求</h3><div style="font-size:12px;color:var(--ink-3);margin-bottom:10px">选择新的父级需求（无法选自己及其子孙，避免循环）</div><div id="parentList" style="max-height:340px;overflow:auto"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn btn-ghost" onclick="document.getElementById('modalMask').classList.remove('show')">关闭</button></div>`;
+  mask.classList.add('show'); renderParentList();
+}
+function renderParentList(){
+  const r=state.requirements.find(x=>x.id===parentForId); const el=document.getElementById('parentList'); if(!r||!el)return;
+  const exclude=new Set([r.id].concat(descendantsOf(r.id)));
+  const cand=state.requirements.filter(x=>!x.deleted&&!exclude.has(x.id)).sort((a,b)=>(b.priorityScore||0)-(a.priorityScore||0));
+  const topRow=`<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)"><span style="flex:1;font-size:13px;color:var(--ink-2)">设为顶级需求（无父级）</span>${r.parentId?'':'<span class="pill pill-info">当前</span>'}<button class="btn btn-sm ${r.parentId?'btn-primary':'btn-ghost'}" onclick="setParent('${r.id}',null)">${r.parentId?'设为顶级':'已是顶级'}</button></div>`;
+  el.innerHTML=topRow+(cand.length?cand.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line)"><span class="pill pill-${x.priority||'P3'}">${x.priority||'—'}</span><span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.title)}">${esc(x.title)}</span>${r.parentId===x.id?'<span class="pill pill-info">当前</span>':''}<button class="btn btn-sm ${r.parentId===x.id?'btn-ghost':'btn-primary'}" onclick="setParent('${r.id}','${x.id}')">${r.parentId===x.id?'当前父级':'设为父级'}</button></div>`).join(''):'<div class="empty-row">没有可作为父级的需求</div>');
+}
+async function setParent(reqId, parentId){
+  const r=state.requirements.find(x=>x.id===reqId); if(!r)return;
+  if(parentId&&descendantsOf(reqId).includes(parentId)){ toast('不能设为自己的子孙，避免循环'); return; }
+  r.parentId=parentId;
+  if(cloud&&currentUser){ try{ await upsertRequirement(r); }catch(e){ toast('云端同步失败'); } }
+  saveLocal(); renderDrawerPane(); renderAll(); document.getElementById('modalMask').classList.remove('show'); toast(parentId?'已更改父级需求':'已设为顶级需求');
+}
 function openDependencyModal(reqId){
   dependencyForId=reqId;
   const mask=document.getElementById('modalMask'),box=document.getElementById('modalContent');
