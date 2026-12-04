@@ -586,7 +586,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
       <div><h1>需求台账</h1><div class="page-sub">优先级为建议排序，不决定投入 · 实际研发消耗见「人天」列 · 决策依据可追溯</div></div>
       <div class="page-actions">
         <button class="btn btn-sm btn-ghost" id="batchRejudgeBtn" onclick="batchRejudge()" disabled>⚡ 批量重判</button>
-        <button class="btn btn-primary" onclick="location.hash='#/input'">＋ 新建需求</button>
+        <button class="btn btn-primary" onclick="startNewReq()">＋ 新建需求</button>
       </div>
     </div>
     <div class="card">
@@ -632,7 +632,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
             <div class="chip" data-level="L4" onclick="toggleLevel(this)">L4 体验提升</div>
           </div></div>
           <div class="form-grid2">
-            <div class="form-field"><label>业务线<span class="ai-badge" id="badge-biz" hidden>AI</span></label><select class="field-input" id="inBiz"></select></div>
+            <div class="form-field"><label>业务线<span class="ai-badge" id="badge-biz" hidden>AI</span></label><div class="chip-group" id="bizChips"></div><div class="form-hint">可多选，点击标签切换选中</div></div>
           </div>
           <div class="form-field"><label>验收指标<span class="ai-badge" id="badge-metric" hidden>AI</span></label><input class="field-input" id="inMetric" placeholder="看哪个数字 · 基线 → 目标"></div>
           <details class="adv-fold">
@@ -669,6 +669,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
         </div>
         <div class="sp-foot form-foot">
           <button class="btn btn-primary" onclick="runAI()" style="flex:1;justify-content:center"><svg class="ic"><use href="#i-spark"/></svg>开始判断</button>
+          <button class="btn btn-ghost btn-sm" id="saveEditBtn" onclick="saveEdit()" style="display:none">保存修改</button>
           <button class="btn btn-ghost btn-sm" onclick="resetForm()">清空</button>
         </div>
       </div>
@@ -812,7 +813,7 @@ const SYSTEM_PROMPT = '你是采发发（88buys）采购平台的资深产品风
 let cloud=null, currentUser=null;
 let state={thresholds:[],requirements:[],judgments:[],progressLogs:[],cyclePlans:[],tagDict:[],synced:false};
 let currentReqForLLM=null, semanticChecking=false, currentDraft=null;
-let drawerReqId=null, drawerTab='basic', selectedLevels=[];
+let drawerReqId=null, drawerTab='basic', selectedLevels=[], selectedBizLines=[], editingReqId=null;
 const DEFAULT_THRESHOLDS=[{p:'P0',name:'本期必做',min:25,max:999},{p:'P1',name:'本期排入',min:10,max:25},{p:'P2',name:'需求池',min:3,max:10},{p:'P3',name:'暂缓',min:0,max:3}];
 
 /* ============ Excel 导入（M4） ============ */
@@ -978,7 +979,7 @@ function aiJudge(req){
 
 function toggleLevel(el){ const lv=el.dataset.level; const i=selectedLevels.indexOf(lv); if(i>=0)selectedLevels.splice(i,1); else selectedLevels.push(lv); selectedLevels.sort(); document.querySelectorAll('#levelChips .chip').forEach(c=>{ c.className='chip'+(selectedLevels.includes(c.dataset.level)?' on-'+c.dataset.level:''); }); }
 function getRadio(name){ const el=document.querySelector(`input[name="${name}"]:checked`); return el?+el.value:0; }
-function readForm(){ return { kind:'需求',title:document.getElementById('inTitle').value.trim(),desc:document.getElementById('inDesc').value.trim(),levels:selectedLevels.slice(),highest:selectedLevels.length?selectedLevels[0]:'',necessary:document.getElementById('inNecessary').value,core:document.getElementById('inCore').value,metric:document.getElementById('inMetric').value.trim(),score:{V:getRadio('sV'),U:getRadio('sU'),C:getRadio('sC'),E:getRadio('sE')},constraints:{logic:document.getElementById('inLogic').checked,consistency:document.getElementById('inConsistency').checked,compliance:document.getElementById('inCompliance').checked},bizLine:(document.getElementById('inBiz')?document.getElementById('inBiz').value:'').trim() }; }
+function readForm(){ return { kind:'需求',title:document.getElementById('inTitle').value.trim(),desc:document.getElementById('inDesc').value.trim(),levels:selectedLevels.slice(),highest:selectedLevels.length?selectedLevels[0]:'',necessary:document.getElementById('inNecessary').value,core:document.getElementById('inCore').value,metric:document.getElementById('inMetric').value.trim(),score:{V:getRadio('sV'),U:getRadio('sU'),C:getRadio('sC'),E:getRadio('sE')},constraints:{logic:document.getElementById('inLogic').checked,consistency:document.getElementById('inConsistency').checked,compliance:document.getElementById('inCompliance').checked},bizLine:selectedBizLines.join('、') }; }
 function runAI(){
   const req=readForm();
   if(!req.title){ toast('请填写需求标题'); return; }
@@ -1005,14 +1006,34 @@ function resetForm(){
   selectedLevels=[];
   document.querySelectorAll('#levelChips .chip').forEach(c=>c.className='chip');
   document.getElementById('inNecessary').value='yes'; document.getElementById('inCore').value='yes'; document.getElementById('inMetric').value='';
-  const biz=document.getElementById('inBiz'); if(biz)biz.value='';
+  selectedBizLines=[]; renderBizSelect();
   document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
   document.getElementById('inLogic').checked=true; document.getElementById('inConsistency').checked=true; document.getElementById('inCompliance').checked=true;
   ['badge-title','badge-levels','badge-biz','badge-metric'].forEach(id=>{ const b=document.getElementById(id); if(b)b.hidden=true; });
   const at=document.getElementById('assistText'); if(at)at.textContent='输入描述，AI 静默补全下方字段';
-  currentDraft=null; currentReqForLLM=null;
+  currentDraft=null; currentReqForLLM=null; editingReqId=null;
+  const seb=document.getElementById('saveEditBtn'); if(seb)seb.style.display='none';
   document.getElementById('aiResult').style.display='none'; document.getElementById('aiEmpty').style.display='flex';
   renderCopilot();
+}
+function startNewReq(){ resetForm(); location.hash='#/input'; }
+async function saveEdit(){
+  const r=state.requirements.find(x=>x.id===editingReqId);
+  if(!r){ toast('未找到正在编辑的需求'); return; }
+  const f=readForm();
+  if(!f.title){ toast('请填写需求标题'); return; }
+  if(!f.desc){ toast('请填写需求描述'); return; }
+  if(f.levels.length===0){ toast('请选择价值定性等级'); return; }
+  r.title=f.title; r.desc=f.desc; r.levels=f.levels.slice(); r.highest=f.highest;
+  r.necessary=f.necessary; r.core=f.core; r.metric=f.metric;
+  r.score=f.score; r.constraints=f.constraints; r.bizLine=f.bizLine;
+  r.completeness=calcCompleteness(f.necessary,f.core,f.metric);
+  r.updatedAt=new Date().toISOString();
+  splitBizLines(f.bizLine).forEach(b=>registerBizLine(b));
+  const pl={id:uid(),reqId:r.id,fromStatus:r.status,toStatus:r.status,note:'编辑修改',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
+  state.progressLogs.unshift(pl);
+  if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
+  saveLocal(); editingReqId=null; resetForm(); renderAll(); location.hash='#/ledger'; toast('已保存修改');
 }
 /* AI 静默辅助（R11）：描述防抖 500ms 触发本地抽取，只填未手动修改的字段 */
 let assistTimer=null;
@@ -1029,11 +1050,11 @@ function runAssist(){
   at.textContent=filled?('AI 已辅助填充 '+filled+' 个字段，可逐项修改'):'AI 已读取描述，暂无可自动填充字段';
 }
 function renderBizSelect(){
-  const sel=document.getElementById('inBiz'); if(!sel)return;
-  const cur=sel.value;
+  const box=document.getElementById('bizChips'); if(!box)return;
   const active=state.tagDict.filter(t=>!t.disabled);
-  sel.innerHTML='<option value="">未填</option>'+active.map(t=>`<option value="${esc(t.name)}" ${t.name===cur?'selected':''}>${esc(t.name)}</option>`).join('');
+  box.innerHTML=active.length?active.map(t=>`<div class="chip${selectedBizLines.includes(t.name)?' on-kind':''}" onclick="toggleBiz('${esc(t.name)}')">${esc(t.name)}</div>`).join(''):'<span class="form-hint">暂无业务线（录入后自动沉淀）</span>';
 }
+function toggleBiz(name){ const i=selectedBizLines.indexOf(name); if(i>=0)selectedBizLines.splice(i,1); else selectedBizLines.push(name); renderBizSelect(); }
 function renderCopilot(){
   const el=document.getElementById('copilotBody'); if(!el)return;
   const items=[];
@@ -1117,7 +1138,7 @@ async function confirmIntake(){
   if(!req.constraints.logic){ const to=document.getElementById('cfEscalationTo').value.trim(),cc=document.getElementById('cfEscalationConclusion').value.trim(); if(!to||!cc){ toast('改变产品逻辑须填写升级对象与结论'); return; } }
   if(!owner){ toast('负责人必填'); return; }
   const reqObj=Object.assign({},req,{ id:uid(),priority:finalP,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner,planStart:document.getElementById('cfStart').value||null,effortLogs:[],deadline:document.getElementById('cfDeadline').value||null,devStart:null,devEnd:null,progressNote:document.getElementById('cfNote').value||'',stale:false,deleted:false,bizLine:req.bizLine||'',escalation:req.constraints.logic?null:{to:document.getElementById('cfEscalationTo').value,conclusion:document.getElementById('cfEscalationConclusion').value,ts:new Date().toISOString()} });
-  if(reqObj.bizLine)registerBizLine(reqObj.bizLine);
+  splitBizLines(reqObj.bizLine).forEach(b=>registerBizLine(b));
   const dup=state.requirements.find(r=>r.title===reqObj.title&&!r.deleted);
   if(dup){ const go=await confirmDialog('已存在同名需求','「'+reqObj.title+'」已在台账中。是否去更新已有需求？'); if(go){ loadReqToForm(dup); location.hash='#/input'; toast('已载入已有需求'); return; } }
   const jObj={ id:uid(),reqId:reqObj.id,source:'手工录入',inputSnapshot:req,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:null,aiPriority:j.priority,finalPriority:reqObj.priority,overrideReason:(finalP!==j.priority)?document.getElementById('cfOverride').value:null,operator:currentUser?currentUser.name:'—' };
@@ -1135,7 +1156,7 @@ function renderLedger(){
   const s=state.requirements.filter(r=>!r.deleted);
   const kw=document.getElementById('fSearch').value.trim().toLowerCase();
   const fp=document.getElementById('fPriority').value,fs=document.getElementById('fStatus').value,fl=document.getElementById('fLevel').value,fc=document.getElementById('fCompleteness').value,fst=document.getElementById('fStale').value,fb=(bizSel?bizSel.value:'');
-  const reqs=s.filter(r=>{ if(kw&&!(r.title||'').toLowerCase().includes(kw))return false; if(fp&&r.priority!==fp)return false; if(fs&&r.status!==fs)return false; if(fl&&!(r.levels||[]).includes(fl))return false; if(fc&&r.completeness!==fc)return false; if(fst==='stale'&&!r.stale)return false; if(fb&&normalizeBizLine(r.bizLine)!==fb)return false; return true; });
+  const reqs=s.filter(r=>{ if(kw&&!(r.title||'').toLowerCase().includes(kw))return false; if(fp&&r.priority!==fp)return false; if(fs&&r.status!==fs)return false; if(fl&&!(r.levels||[]).includes(fl))return false; if(fc&&r.completeness!==fc)return false; if(fst==='stale'&&!r.stale)return false; if(fb&&!bizLineContains(r.bizLine,fb))return false; return true; });
   reqs.sort((a,b)=>(b.priorityScore||0)-(a.priorityScore||0));
   document.getElementById('ledgerBody').innerHTML=reqs.map(r=>{
     const lv=(r.levels||[]).map(l=>`<span class="pill pill-${l}">${l}</span>`).join('');
@@ -1163,6 +1184,8 @@ function renderLedger(){
 function latestProgress(reqId){ const logs=state.progressLogs.filter(p=>p.reqId===reqId).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')); return logs.length?logs[0].note:''; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function normalizeBizLine(val){ if(!val)return ''; const v=String(val).trim(); for(const t of state.tagDict){ if(t.disabled)continue; if(t.name===v)return t.name; if((t.aliases||[]).includes(v))return t.name; } return v; }
+function splitBizLines(val){ if(!val)return []; return String(val).split(/[、,，;；]/).map(s=>s.trim()).filter(Boolean); }
+function bizLineContains(val,fb){ if(!fb)return true; return splitBizLines(val).some(s=>normalizeBizLine(s)===fb); }
 
 function openDrawer(id){ drawerReqId=id; drawerTab='basic'; const r=state.requirements.find(x=>x.id===id); document.getElementById('drawerTitle').textContent=r?r.title:'需求详情'; document.getElementById('drawerMask').classList.add('show'); document.getElementById('drawer').classList.add('show'); switchDrawerTab('basic'); }
 function closeDrawer(){ document.getElementById('drawerMask').classList.remove('show'); document.getElementById('drawer').classList.remove('show'); drawerReqId=null; }
@@ -1174,6 +1197,7 @@ function drawerBasic(r){ return `<div class="form-grid">
     <tr><td style="width:90px;font-weight:600;color:var(--ink-3)">标题</td><td>${esc(r.title)}</td></tr>
     <tr><td style="font-weight:600;color:var(--ink-3)">描述</td><td style="white-space:pre-wrap">${esc(r.desc)}</td></tr>
     <tr><td style="font-weight:600;color:var(--ink-3)">定性</td><td>${(r.levels||[]).map(l=>`<span class="pill pill-${l}">${l}</span>`).join(' ')}</td></tr>
+    <tr><td style="font-weight:600;color:var(--ink-3)">业务线</td><td>${splitBizLines(r.bizLine).map(b=>`<span class="pill">${esc(b)}</span>`).join(' ')||'—'}</td></tr>
     <tr><td style="font-weight:600;color:var(--ink-3)">反刍</td><td>必要:${r.necessary} · 核心:${r.core} · 指标:${esc(r.metric||'—')}</td></tr>
     <tr><td style="font-weight:600;color:var(--ink-3)">红线</td><td>${r.constraints.logic?'✅':'❌'}逻辑 · ${r.constraints.consistency?'✅':'❌'}一致 · ${r.constraints.compliance?'✅':'❌'}合规</td></tr>
     ${r.escalation?`<tr><td style="font-weight:600;color:var(--ink-3)">升级记录</td><td>${esc(r.escalation.to)}：${esc(r.escalation.conclusion)}</td></tr>`:''}
@@ -1205,7 +1229,7 @@ async function flowStatus(id,toStatus){
 async function updateProgress(id){ const note=document.getElementById('progNote').value.trim(); if(!note){ toast('请输入进展内容'); return; } const r=state.requirements.find(x=>x.id===id); if(!r)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:r.status,note,operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.progressNote=note; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); document.getElementById('progNote').value=''; renderDrawerPane(); renderAll(); }
 async function deleteReq(id){ const ok=await confirmDialog('删除需求','将软删除该需求（判断记录保留）。确认？'); if(!ok)return; const r=state.requirements.find(x=>x.id===id); if(r){ r.deleted=true; if(cloud&&currentUser){ try{ await softDeleteRequirement(id); }catch(e){ toast('云端删除失败'); } } } saveLocal(); closeDrawer(); renderAll(); toast('已删除'); }
 function loadReqToFormById(id){ const r=state.requirements.find(x=>x.id===id); if(r)loadReqToForm(r); }
-function loadReqToForm(r){ closeDrawer(); document.getElementById('inTitle').value=r.title; document.getElementById('inDesc').value=r.desc; selectedLevels=(r.levels||[]).slice(); document.querySelectorAll('#levelChips .chip').forEach(c=>c.className='chip'+(selectedLevels.includes(c.dataset.level)?' on-'+c.dataset.level:'')); document.getElementById('inNecessary').value=r.necessary||'yes'; document.getElementById('inCore').value=r.core||'yes'; document.getElementById('inMetric').value=r.metric||''; if(r.score){ setRadio('sV',r.score.V); setRadio('sU',r.score.U); setRadio('sC',r.score.C); setRadio('sE',r.score.E); } document.getElementById('inLogic').checked=r.constraints.logic; document.getElementById('inConsistency').checked=r.constraints.consistency; document.getElementById('inCompliance').checked=r.constraints.compliance; location.hash='#/input'; toast('已载入，修改后重新 AI 判断入库'); }
+function loadReqToForm(r){ closeDrawer(); editingReqId=r.id; document.getElementById('inTitle').value=r.title; document.getElementById('inDesc').value=r.desc; selectedLevels=(r.levels||[]).slice(); document.querySelectorAll('#levelChips .chip').forEach(c=>c.className='chip'+(selectedLevels.includes(c.dataset.level)?' on-'+c.dataset.level:'')); document.getElementById('inNecessary').value=r.necessary||'yes'; document.getElementById('inCore').value=r.core||'yes'; document.getElementById('inMetric').value=r.metric||''; if(r.score){ setRadio('sV',r.score.V); setRadio('sU',r.score.U); setRadio('sC',r.score.C); setRadio('sE',r.score.E); } document.getElementById('inLogic').checked=r.constraints.logic; document.getElementById('inConsistency').checked=r.constraints.consistency; document.getElementById('inCompliance').checked=r.constraints.compliance; selectedBizLines=splitBizLines(r.bizLine); renderBizSelect(); const seb=document.getElementById('saveEditBtn'); if(seb)seb.style.display=''; document.getElementById('aiResult').style.display='none'; document.getElementById('aiEmpty').style.display='flex'; location.hash='#/input'; toast('已载入，修改后可直接「保存修改」或重新 AI 判断'); }
 function setRadio(name,val){ const el=document.querySelector(`input[name="${name}"][value="${val}"]`); if(el)el.checked=true; }
 
 /* ============ 人天投入 + 季度作战甘特 ============ */
