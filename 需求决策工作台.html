@@ -1038,16 +1038,22 @@ async function saveEdit(){
   if(!f.title){ toast('请填写需求标题'); return; }
   if(!f.desc){ toast('请填写需求描述'); return; }
   if(f.levels.length===0){ toast('请选择价值定性等级'); return; }
+  // 编辑后重算优先级与得分（定性/打分变化联动优先级，非大模型语义识别）
+  const j=aiJudge(f); const oldP=r.priority;
   r.title=f.title; r.desc=f.desc; r.levels=f.levels.slice(); r.highest=f.highest;
   r.necessary=f.necessary; r.core=f.core; r.metric=f.metric;
   r.score=f.score; r.constraints=f.constraints; r.bizLine=f.bizLine;
-  r.completeness=calcCompleteness(f.necessary,f.core,f.metric);
+  r.completeness=j.completeness;
+  r.priority=j.priority; r.priorityScore=j.score; r.stale=false;
   r.updatedAt=new Date().toISOString();
   splitBizLines(f.bizLine).forEach(b=>registerBizLine(b));
-  const pl={id:uid(),reqId:r.id,fromStatus:r.status,toStatus:r.status,note:'编辑修改',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
+  const pl={id:uid(),reqId:r.id,fromStatus:r.status,toStatus:r.status,note:'编辑修改'+(oldP!==j.priority?('（优先级 '+oldP+' → '+j.priority+'）'):''),operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
   state.progressLogs.unshift(pl);
-  if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
-  saveLocal(); editingReqId=null; resetForm(); renderAll(); location.hash='#/ledger'; toast('已保存修改');
+  const jObj={id:uid(),reqId:r.id,source:'编辑重判',inputSnapshot:f,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:null,aiPriority:j.priority,finalPriority:j.priority,overrideReason:null,operator:currentUser?currentUser.name:'—'};
+  state.judgments.unshift(jObj);
+  if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl),upsertJudgment(jObj)]); }catch(e){ toast('云端同步失败'); } }
+  if(oldP!==j.priority){ await notifyDependents(r.id, '依赖需求「'+r.title+'」优先级由 '+oldP+' 调整为 '+j.priority+'，请关注'); }
+  saveLocal(); editingReqId=null; resetForm(); renderAll(); location.hash='#/ledger'; toast('已保存修改'+(oldP!==j.priority?('，优先级 '+oldP+' → '+j.priority):''));
 }
 /* AI 静默辅助（R11）：描述防抖 500ms 触发本地抽取，只填未手动修改的字段 */
 let assistTimer=null;
