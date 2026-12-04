@@ -593,7 +593,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
       </div>
       <div class="ledger-scroll">
         <table class="ledger">
-          <thead><tr><th>需求</th><th>定性</th><th>优先级</th><th>得分</th><th>完整性</th><th>状态</th><th>人天</th><th>负责人</th><th>截止日</th><th>最新进展</th><th></th></tr></thead>
+          <thead><tr><th>需求</th><th>定性</th><th>优先级</th><th>得分</th><th>完整性</th><th>进度状态</th><th>人天</th><th>负责人</th><th>截止日</th><th>最新进展</th><th></th></tr></thead>
           <tbody id="ledgerBody"></tbody>
         </table>
         <div class="empty-row" id="ledgerEmpty" style="display:none">暂无需求。点击「＋新建需求」录入第一条。</div>
@@ -882,7 +882,7 @@ function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,descri
 function dbToReq(row){ const c=row.constraints||{}; return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:{logic:c.logic!==false,consistency:c.consistency!==false,compliance:c.compliance!==false},planStart:c.planStart||null,effortLogs:Array.isArray(c.effortLogs)?c.effortLogs:[],escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:normStatus(row.status),owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
 function jToDb(j){ return { id:j.id,req_id:j.reqId||null,source:j.source||'手工录入',input_snapshot:j.inputSnapshot||null,steps:j.steps||[],risks:j.risks||[],confidence:j.confidence||null,semantic_result:j.semanticResult||null,ai_priority:j.aiPriority||null,final_priority:j.finalPriority||null,override_reason:j.overrideReason||null,operator:j.operator||(currentUser?currentUser.name:null) }; }
 function dbToJ(row){ return { id:row.id,reqId:row.req_id,source:row.source,inputSnapshot:row.input_snapshot,steps:row.steps,risks:row.risks,confidence:row.confidence,semanticResult:row.semantic_result,aiPriority:row.ai_priority,finalPriority:row.final_priority,overrideReason:row.override_reason,operator:row.operator,createdAt:row.created_at }; }
-function plToDb(p){ return { id:p.id,req_id:p.reqId,from_status:p.fromStatus,to_status:p.toStatus,note:p.note||'',operator:p.operator||(currentUser?currentUser.name:null) }; }
+function plToDb(p){ return { id:p.id,req_id:p.reqId,from_status:p.fromStatus,to_status:p.toStatus,note:p.note||'',operator:p.operator||(currentUser?currentUser.name:null),created_at:p.createdAt||new Date().toISOString() }; }
 function dbToPl(row){ return { id:row.id,reqId:row.req_id,fromStatus:row.from_status?normStatus(row.from_status):null,toStatus:normStatus(row.to_status),note:row.note,operator:row.operator,createdAt:row.created_at }; }
 async function loadFromCloud(){
   if(!cloud||!currentUser)return;
@@ -1112,7 +1112,7 @@ async function confirmIntake(){
   if(dup){ const go=await confirmDialog('已存在同名需求','「'+reqObj.title+'」已在台账中。是否去更新已有需求？'); if(go){ loadReqToForm(dup); location.hash='#/input'; toast('已载入已有需求'); return; } }
   const jObj={ id:uid(),reqId:reqObj.id,source:'手工录入',inputSnapshot:req,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:null,aiPriority:j.priority,finalPriority:reqObj.priority,overrideReason:(!j.isMechanism&&finalP!==j.priority)?document.getElementById('cfOverride').value:null,operator:currentUser?currentUser.name:'—' };
   state.requirements.unshift(reqObj); state.judgments.unshift(jObj);
-  const pl={ id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'入库',operator:currentUser?currentUser.name:'—' };
+  const pl={ id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'入库',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString() };
   state.progressLogs.unshift(pl);
   if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(reqObj),upsertJudgment(jObj),insertProgressLog(pl)]); toast('已入库，同步云端成功'); }catch(e){ toast('已存本机，云端同步失败'); } }
   else { toast('已入库（本机缓存，登录后同步）'); }
@@ -1137,7 +1137,7 @@ function renderLedger(){
       <td><span class="pill pill-${r.priority||'P3'}">${r.priority||'—'}</span></td>
       <td>${r.priorityScore!=null?r.priorityScore:'—'}</td>
       <td><span class="pill ${r.completeness==='完整'?'pill-ok':'pill-warn'}">${r.completeness}</span></td>
-      <td><span class="pill pill-st-${r.status}">${r.status}</span></td>
+      <td><div style="display:flex;flex-direction:column;gap:4px;min-width:92px"><span class="pill pill-st-${r.status}">${r.status}</span><div style="display:flex;align-items:center;gap:6px"><div class="bar-track" style="flex:1;height:5px;min-width:48px"><div class="work-fill" style="width:${STATUS_PCT[r.status]||0}%;background:${STATUS_COLORS[r.status]||'var(--teal)'}"></div></div><span style="font-size:10.5px;font-family:var(--mono);color:var(--ink-2);white-space:nowrap">${STATUS_PCT[r.status]||0}%</span></div></div></td>
       <td class="mono-cell">${fmtDays(effortTotal(r))}</td>
       <td>${esc(r.owner||'—')}</td>
       <td>${r.deadline||'—'}</td>
@@ -1189,12 +1189,12 @@ function drawerProgress(r){ const logs=state.progressLogs.filter(p=>p.reqId===r.
 async function flowStatus(id,toStatus){
   const r=state.requirements.find(x=>x.id===id); if(!r)return;
   if(toStatus==='研发中'&&!r.constraints.compliance){ toast('合规评审未过审，不可进入研发中'); return; }
-  if(toStatus==='已否决'){ const reason=await promptDialog('否决理由','必填'); if(!reason)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:'已否决',note:reason,operator:currentUser?currentUser.name:'—'}; r.status='已否决'; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); renderDrawerPane(); renderAll(); toast('已否决'); return; }
-  const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus,note:'状态流转',operator:currentUser?currentUser.name:'—'}; r.status=toStatus; state.progressLogs.unshift(pl);
+  if(toStatus==='已否决'){ const reason=await promptDialog('否决理由','必填'); if(!reason)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:'已否决',note:reason,operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.status='已否决'; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); renderDrawerPane(); renderAll(); toast('已否决'); return; }
+  const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus,note:'状态流转',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.status=toStatus; state.progressLogs.unshift(pl);
   if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
   saveLocal(); renderDrawerPane(); renderAll(); toast('已流转到 '+toStatus);
 }
-async function updateProgress(id){ const note=document.getElementById('progNote').value.trim(); if(!note){ toast('请输入进展内容'); return; } const r=state.requirements.find(x=>x.id===id); if(!r)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:r.status,note,operator:currentUser?currentUser.name:'—'}; r.progressNote=note; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); document.getElementById('progNote').value=''; renderDrawerPane(); renderAll(); }
+async function updateProgress(id){ const note=document.getElementById('progNote').value.trim(); if(!note){ toast('请输入进展内容'); return; } const r=state.requirements.find(x=>x.id===id); if(!r)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:r.status,note,operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.progressNote=note; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); document.getElementById('progNote').value=''; renderDrawerPane(); renderAll(); }
 async function deleteReq(id){ const ok=await confirmDialog('删除需求','将软删除该需求（判断记录保留）。确认？'); if(!ok)return; const r=state.requirements.find(x=>x.id===id); if(r){ r.deleted=true; if(cloud&&currentUser){ try{ await softDeleteRequirement(id); }catch(e){ toast('云端删除失败'); } } } saveLocal(); closeDrawer(); renderAll(); toast('已删除'); }
 function loadReqToFormById(id){ const r=state.requirements.find(x=>x.id===id); if(r)loadReqToForm(r); }
 function loadReqToForm(r){ closeDrawer(); document.getElementById('inTitle').value=r.title; document.getElementById('inDesc').value=r.desc; selectedLevels=(r.levels||[]).slice(); selectedKind=r.kind||'需求'; document.querySelectorAll('#levelChips .chip').forEach(c=>c.className='chip'+(selectedLevels.includes(c.dataset.level)?' on-'+c.dataset.level:'')); document.querySelectorAll('#kindChips .chip').forEach(c=>c.className='chip'+(c.dataset.kind===selectedKind?' on-kind':'')); document.getElementById('inNecessary').value=r.necessary||'yes'; document.getElementById('inCore').value=r.core||'yes'; document.getElementById('inMetric').value=r.metric||''; if(r.score){ setRadio('sV',r.score.V); setRadio('sU',r.score.U); setRadio('sC',r.score.C); setRadio('sE',r.score.E); } document.getElementById('inLogic').checked=r.constraints.logic; document.getElementById('inConsistency').checked=r.constraints.consistency; document.getElementById('inCompliance').checked=r.constraints.compliance; toggleScoreGrid(); location.hash='#/input'; toast('已载入，修改后重新 AI 判断入库'); }
@@ -1799,7 +1799,7 @@ async function batchIntake(){
     const reqObj=Object.assign({},req,{ id:uid(),priority:j.priority,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner:r.norm.owner||(currentUser?currentUser.name:''),planStart:null,effortLogs:[],deadline:null,progressNote:'',stale:false,deleted:false,escalation:null,bizLine:r.norm.bizLine||'' });
     const jObj={id:uid(),reqId:reqObj.id,source:'excel导入',inputSnapshot:req,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:r.semantic||null,aiPriority:j.priority,finalPriority:reqObj.priority,overrideReason:null,operator:currentUser?currentUser.name:'—'};
     state.requirements.unshift(reqObj); state.judgments.unshift(jObj);
-    const pl={id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'excel导入入库',operator:currentUser?currentUser.name:'—'};
+    const pl={id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'excel导入入库',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
     state.progressLogs.unshift(pl);
     if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(reqObj),upsertJudgment(jObj),insertProgressLog(pl)]); }catch(e){} }
     success++;
