@@ -214,6 +214,14 @@ textarea{resize:vertical;min-height:72px}
 .kan-card:hover{border-color:var(--teal);box-shadow:0 4px 12px rgba(23,49,44,.07);transform:translateY(-1px)}
 .kan-card .t{font-weight:700;font-size:13px;margin:6px 0}
 .kan-card .meta{font-size:11px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px}
+/* 看板切换：按进度模式横向滚动 */
+.kanban.mode-status{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px}
+.kanban.mode-status .kan-col{flex:0 0 200px;min-width:200px;min-height:200px}
+/* 分段切换控件 */
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+.seg-btn{border:none;background:transparent;color:var(--ink-2);font-size:12px;font-weight:600;padding:5px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg-btn:hover{color:var(--ink)}
+.seg-btn.active{background:var(--surface);color:var(--teal-deep);box-shadow:0 1px 3px rgba(23,49,44,.14)}
 
 .drawer-mask{position:fixed;inset:0;background:rgba(23,49,44,.4);z-index:60;display:none}
 .drawer-mask.show{display:block}
@@ -696,12 +704,30 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
   </div>
 
   <div class="panel" id="panel-kanban">
-    <div class="page-head"><div><h1>需求池看板</h1><div class="page-sub">按优先级分区 · 点击卡片查看详情</div></div></div>
-    <div class="hint-box" style="margin-bottom:16px">
+    <div class="page-head">
+      <div><h1>需求池看板</h1><div class="page-sub" id="kanbanSub">按优先级分区 · 点击卡片查看详情</div></div>
+      <div class="page-actions">
+        <div class="seg">
+          <button class="seg-btn active" id="segPrio" onclick="setKanbanMode('priority')">按优先级</button>
+          <button class="seg-btn" id="segStatus" onclick="setKanbanMode('status')">按进度</button>
+        </div>
+      </div>
+    </div>
+    <div class="hint-box" id="kanbanLegendPrio" style="margin-bottom:16px">
       <span class="pill pill-P0">P0 本期必做</span> 得分≥25 或 L1 一票优先　
       <span class="pill pill-P1">P1 本期排入</span> 得分 10–25　
       <span class="pill pill-P2">P2 需求池</span> 得分 3–10 或验证通道　
       <span class="pill pill-P3">P3 暂缓</span> 得分 &lt;3 或人工改判
+    </div>
+    <div class="hint-box" id="kanbanLegendStatus" style="margin-bottom:16px;display:none">
+      <span class="pill pill-st-需求提出">需求提出</span>　
+      <span class="pill pill-st-需求排期">需求排期</span>　
+      <span class="pill pill-st-需求评审">需求评审</span>　
+      <span class="pill pill-st-研发中">研发中</span>　
+      <span class="pill pill-st-测试中">测试中</span>　
+      <span class="pill pill-st-待上线">待上线</span>　
+      <span class="pill pill-st-已上线">已上线</span>　
+      <span class="pill pill-st-已否决">已否决</span>
     </div>
     <div class="kanban" id="kanban"></div>
   </div>
@@ -1347,7 +1373,12 @@ async function deleteCycle(id){
 
 async function batchRejudge(){ const stale=state.requirements.filter(r=>r.stale&&!r.deleted&&r.kind==='需求'); if(!stale.length){ toast('无待重判需求'); return; } const ok=await confirmDialog('批量重判','将按原始输入对 '+stale.length+' 条需求重算得分，生成 source=批量重判 的判断记录。确认？'); if(!ok)return; for(const r of stale){ const j=aiJudge(r); const newP=j.priority; const jObj={id:uid(),reqId:r.id,source:'批量重判',inputSnapshot:r,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:null,aiPriority:newP,finalPriority:newP,overrideReason:null,operator:currentUser?currentUser.name:'—'}; r.priority=newP; r.priorityScore=j.score; r.completeness=j.completeness; r.stale=false; state.judgments.unshift(jObj); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),upsertJudgment(jObj)]); }catch(e){} } } saveLocal(); renderAll(); toast('已重判 '+stale.length+' 条'); }
 
-function renderKanban(){ const cols=['P0','P1','P2','P3']; const names={P0:'本期必做',P1:'本期排入',P2:'需求池',P3:'暂缓'}; const colors={P0:'#DC2626',P1:'#EA580C',P2:'#2563EB',P3:'#6B7280'}; document.getElementById('kanban').innerHTML=cols.map(c=>{ const items=state.requirements.filter(r=>r.priority===c&&!r.deleted&&r.kind==='需求'); return `<div class="kan-col" style="border-top:3px solid ${colors[c]}"><div class="col-head"><span class="n" style="color:${colors[c]}">${c} ${names[c]}</span><span class="cnt">${items.length}</span></div>${items.length?items.map(r=>`<div class="kan-card" onclick="openDrawer('${r.id}')"><div class="lv-group">${(r.levels||[]).map(l=>`<span class="pill pill-${l}">${l}</span>`).join('')}</div><div class="t">${esc(r.title)}</div><div class="meta"><span>得分 ${r.priorityScore!=null?r.priorityScore:'—'}</span><span>👤 ${esc(r.owner||'—')}</span><span>${r.status}</span>${r.stale?'<span class="pill pill-warn">尺子已更新</span>':''}</div></div>`).join(''):'<div class="empty-row">暂无</div>'}</div>`; }).join(''); }
+let kanbanMode='priority';
+function setKanbanMode(m){ kanbanMode=m; const a=document.getElementById('segPrio'),b=document.getElementById('segStatus'); if(a)a.classList.toggle('active',m==='priority'); if(b)b.classList.toggle('active',m==='status'); const lp=document.getElementById('kanbanLegendPrio'),ls=document.getElementById('kanbanLegendStatus'); if(lp)lp.style.display=m==='priority'?'':'none'; if(ls)ls.style.display=m==='status'?'':'none'; const sub=document.getElementById('kanbanSub'); if(sub)sub.textContent=m==='priority'?'按优先级分区 · 点击卡片查看详情':'按研发进度分区 · 点击卡片查看详情'; renderKanban(); }
+function renderKanban(){ const kb=document.getElementById('kanban'); if(!kb)return; if(kanbanMode==='status'){ kb.className='kanban mode-status'; kb.innerHTML=kanbanByStatus(); } else { kb.className='kanban'; kb.innerHTML=kanbanByPriority(); } }
+function kanbanCard(r,mode){ const lv=(r.levels||[]).map(l=>`<span class="pill pill-${l}">${l}</span>`).join(''); const which=mode==='status'?`<span class="pill pill-${r.priority||'P3'}">${r.priority||'—'}</span>`:`<span class="pill pill-st-${r.status}">${r.status}</span>`; return `<div class="kan-card" onclick="openDrawer('${r.id}')"><div class="lv-group">${lv}</div><div class="t">${esc(r.title)}</div><div class="meta"><span>得分 ${r.priorityScore!=null?r.priorityScore:'—'}</span><span>👤 ${esc(r.owner||'—')}</span>${which}${r.stale?'<span class="pill pill-warn">尺子已更新</span>':''}</div></div>`; }
+function kanbanByPriority(){ const cols=['P0','P1','P2','P3']; const names={P0:'本期必做',P1:'本期排入',P2:'需求池',P3:'暂缓'}; const colors={P0:'#DC2626',P1:'#EA580C',P2:'#2563EB',P3:'#6B7280'}; return cols.map(c=>{ const items=state.requirements.filter(r=>r.priority===c&&!r.deleted&&r.kind==='需求'); return `<div class="kan-col" style="border-top:3px solid ${colors[c]}"><div class="col-head"><span class="n" style="color:${colors[c]}">${c} ${names[c]}</span><span class="cnt">${items.length}</span></div>${items.length?items.map(r=>kanbanCard(r,'priority')).join(''):'<div class="empty-row">暂无</div>'}</div>`; }).join(''); }
+function kanbanByStatus(){ const cols=STATUS_FLOW.concat(['已否决']); return cols.map(s=>{ const items=state.requirements.filter(r=>r.status===s&&!r.deleted&&r.kind==='需求'); const color=STATUS_COLORS[s]||'#9CA3AF'; return `<div class="kan-col" style="border-top:3px solid ${color}"><div class="col-head"><span class="n" style="color:${color}">${s}</span><span class="cnt">${items.length}</span></div>${items.length?items.map(r=>kanbanCard(r,'status')).join(''):'<div class="empty-row">暂无</div>'}</div>`; }).join(''); }
 
 function renderDash(){ const reqs=state.requirements.filter(r=>!r.deleted); const p0=reqs.filter(r=>r.priority==='P0').length; const l1=reqs.filter(r=>r.highest==='L1').length; const incomplete=reqs.filter(r=>r.completeness==='待补全').length; const mech=reqs.filter(r=>r.kind==='机制').length; const judgments=state.judgments.length; const cells=[['📦','需求总数',reqs.length,''],['🔥','P0 本期必做',p0,'red'],['🛡️','L1 生死类',l1,'red'],['⚠️','待补全',incomplete,'amber'],['⚙️','机制类',mech,''],['🤖','判断累计',judgments,'']]; document.getElementById('dashStats').innerHTML=cells.map(c=>`<div class="stat-cell"><div class="stat-label">${c[0]} ${c[1]}</div><div class="stat-value" style="${c[3]==='red'?'color:var(--red)':(c[3]==='amber'?'color:var(--amber)':'')}">${c[2]}</div></div>`).join(''); renderPrioBars(); renderLevelDonut(); renderWorkProgress(); renderQuality(); renderFeed(); renderDashLedger(); }
 function renderPrioBars(){
