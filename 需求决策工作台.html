@@ -546,6 +546,10 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
     </div>
     <div class="stat-band" id="dashStats"></div>
     <div class="grid">
+      <div class="card span12">
+        <div class="card-head"><h2>本周动态</h2><span class="head-note">本周一至周日 · 按状态流转时间统计</span></div>
+        <div class="card-body"><div id="weekStats" style="display:flex;gap:14px;flex-wrap:wrap"></div></div>
+      </div>
       <div class="card span4">
         <div class="card-head"><h2>优先级分布</h2><span class="head-note" id="prioTotal"></span></div>
         <div class="card-body" id="prioBars"></div>
@@ -1454,7 +1458,31 @@ function kanbanCard(r,mode){ const lv=(r.levels||[]).map(l=>`<span class="pill p
 function kanbanByPriority(){ const cols=['P0','P1','P2','P3']; const names={P0:'本期必做',P1:'本期排入',P2:'需求池',P3:'可暂缓'}; const colors={P0:'#DC2626',P1:'#EA580C',P2:'#2563EB',P3:'#6B7280'}; return cols.map(c=>{ const items=state.requirements.filter(r=>r.priority===c&&!r.deleted&&r.kind==='需求'); return `<div class="kan-col" style="border-top:3px solid ${colors[c]}"><div class="col-head"><span class="n" style="color:${colors[c]}">${c} ${names[c]}</span><span class="cnt">${items.length}</span></div>${items.length?items.map(r=>kanbanCard(r,'priority')).join(''):'<div class="empty-row">暂无</div>'}</div>`; }).join(''); }
 function kanbanByStatus(){ const cols=STATUS_FLOW.concat(['已否决']); return cols.map(s=>{ const items=state.requirements.filter(r=>r.status===s&&!r.deleted&&r.kind==='需求'); const color=STATUS_COLORS[s]||'#9CA3AF'; return `<div class="kan-col" style="border-top:3px solid ${color}"><div class="col-head"><span class="n" style="color:${color}">${s}</span><span class="cnt">${items.length}</span></div>${items.length?items.map(r=>kanbanCard(r,'status')).join(''):'<div class="empty-row">暂无</div>'}</div>`; }).join(''); }
 
-function renderDash(){ const reqs=state.requirements.filter(r=>!r.deleted); const p0=reqs.filter(r=>r.priority==='P0').length; const l1=reqs.filter(r=>r.highest==='L1').length; const incomplete=reqs.filter(r=>r.completeness==='待补全').length; const mech=reqs.filter(r=>r.kind==='机制').length; const judgments=state.judgments.length; const cells=[['📦','需求总数',reqs.length,''],['🔥','P0 本期必做',p0,'red'],['🛡️','L1 生死类',l1,'red'],['⚠️','待补全',incomplete,'amber'],['⚙️','机制类',mech,''],['🤖','判断累计',judgments,'']]; document.getElementById('dashStats').innerHTML=cells.map(c=>`<div class="stat-cell"><div class="stat-label">${c[0]} ${c[1]}</div><div class="stat-value" style="${c[3]==='red'?'color:var(--red)':(c[3]==='amber'?'color:var(--amber)':'')}">${c[2]}</div></div>`).join(''); renderPrioBars(); renderLevelDonut(); renderWorkProgress(); renderQuality(); renderFeed(); renderDashLedger(); }
+function renderDash(){ const reqs=state.requirements.filter(r=>!r.deleted); const p0=reqs.filter(r=>r.priority==='P0').length; const l1=reqs.filter(r=>r.highest==='L1').length; const incomplete=reqs.filter(r=>r.completeness==='待补全').length; const judgments=state.judgments.length; const cells=[['📦','需求总数',reqs.length,''],['🔥','P0 本期必做',p0,'red'],['🛡️','L1 生死类',l1,'red'],['⚠️','待补全',incomplete,'amber'],['🤖','判断累计',judgments,'']]; document.getElementById('dashStats').innerHTML=cells.map(c=>`<div class="stat-cell"><div class="stat-label">${c[0]} ${c[1]}</div><div class="stat-value" style="${c[3]==='red'?'color:var(--red)':(c[3]==='amber'?'color:var(--amber)':'')}">${c[2]}</div></div>`).join(''); renderPrioBars(); renderLevelDonut(); renderWorkProgress(); renderQuality(); renderWeekStats(); renderFeed(); renderDashLedger(); }
+function weekRange(){
+  const now=new Date();
+  const dow=(now.getDay()+6)%7; // 周一=0
+  const monday=new Date(now); monday.setDate(now.getDate()-dow); monday.setHours(0,0,0,0);
+  const sunday=new Date(monday); sunday.setDate(monday.getDate()+7);
+  return {start:monday.getTime(), end:sunday.getTime()};
+}
+function weekStats(){
+  const {start,end}=weekRange();
+  const logs=state.progressLogs.filter(p=>{ const t=p.createdAt?new Date(p.createdAt).getTime():0; return t>=start&&t<end; });
+  return {
+    added:logs.filter(p=>!p.fromStatus&&p.toStatus==='需求提出').length,
+    reviewed:logs.filter(p=>p.toStatus==='需求评审').length,
+    tested:logs.filter(p=>p.fromStatus==='研发中'&&p.toStatus==='测试中').length,
+    completed:logs.filter(p=>p.fromStatus==='测试中'&&(p.toStatus==='待上线'||p.toStatus==='已上线')).length,
+    launched:logs.filter(p=>p.toStatus==='已上线').length
+  };
+}
+function renderWeekStats(){
+  const el=document.getElementById('weekStats'); if(!el)return;
+  const st=weekStats();
+  const items=[['新增需求',st.added,'#0D9488'],['评审',st.reviewed,'#2563EB'],['提测',st.tested,'#EA580C'],['完成',st.completed,'#16A34A'],['上线',st.launched,'#7C3AED']];
+  el.innerHTML=items.map(([l,n,c])=>`<div style="flex:1;min-width:110px;text-align:center;padding:14px 10px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px"><div style="font-size:26px;font-weight:700;font-family:var(--mono);color:${c}">${n}</div><div style="font-size:12px;color:var(--ink-2);margin-top:3px">${l}</div></div>`).join('');
+}
 function renderPrioBars(){
   const el=document.getElementById('prioBars'); if(!el)return;
   const reqs=state.requirements.filter(r=>!r.deleted&&r.kind==='需求');
