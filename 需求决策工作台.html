@@ -894,6 +894,8 @@ function migrateState(){
   ensureReqNos();
 }
 const CORE_NODES=[{key:'review',name:'需求评审'},{key:'design',name:'设计评审'},{key:'dev',name:'研发提测'},{key:'test',name:'测试完成'},{key:'gray',name:'灰度上线'},{key:'full',name:'全量上线'}];
+const NODE_TO_STATUS={review:'需求评审',design:'研发中',dev:'测试中',test:'待上线',gray:'待上线',full:'已上线'};
+const STATUS_TO_NODE={'需求评审':'review','研发中':'design','测试中':'dev','待上线':'test','已上线':'full'};
 function nextReqNo(){ let max=0; state.requirements.forEach(r=>{ const m=/^REQ-(\d+)$/.exec(r.reqNo||''); if(m){ const n=+m[1]; if(n>max)max=n; } }); return max; }
 function newReqNo(){ return 'REQ-'+String(nextReqNo()+1).padStart(3,'0'); }
 function ensureReqNos(){ let n=nextReqNo(); const missing=state.requirements.filter(r=>!r.reqNo).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')); missing.forEach(r=>{ n++; r.reqNo='REQ-'+String(n).padStart(3,'0'); }); }
@@ -1339,10 +1341,13 @@ async function toggleNode(reqId,key){
     saveLocal(); renderDrawerPane(); renderAll(); toast('已取消「'+node.name+'」完成标记');
   } else {
     r.nodes[key]=new Date().toISOString();
-    const pl={id:uid(),reqId:r.id,fromStatus:r.status,toStatus:r.status,note:'节点完成：「'+node.name+'」',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
+    const target=NODE_TO_STATUS[key]; let fromStatus=r.status; let statusChanged=false;
+    if(target){ const fi=STATUS_FLOW.indexOf(r.status), ti=STATUS_FLOW.indexOf(target); if(fi>=0&&ti>fi){ r.status=target; statusChanged=true; } }
+    const pl={id:uid(),reqId:r.id,fromStatus,toStatus:r.status,note:'节点完成：「'+node.name+'」'+(statusChanged?(' · 状态 '+fromStatus+' → '+r.status):''),operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
     state.progressLogs.unshift(pl);
     if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
-    saveLocal(); renderDrawerPane(); renderAll(); toast('已记录「'+node.name+'」完成时间');
+    saveLocal(); renderDrawerPane(); renderAll(); toast('已记录「'+node.name+'」完成时间'+(statusChanged?('，状态 → '+r.status):''));
+    if(statusChanged){ await notifyDependents(r.id, '依赖需求「'+r.title+'」节点完成「'+node.name+'」，状态推进至 '+r.status+'，请关注'); }
   }
 }
 async function flowStatus(id,toStatus){
@@ -1350,8 +1355,9 @@ async function flowStatus(id,toStatus){
   if(toStatus==='研发中'&&!r.constraints.compliance){ toast('合规评审未过审，不可进入研发中'); return; }
   if(toStatus==='已否决'){ const reason=await promptDialog('否决理由','必填'); if(!reason)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:'已否决',note:reason,operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.status='已否决'; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); renderDrawerPane(); renderAll(); await notifyDependents(id, '依赖需求「'+r.title+'」已否决，请关注'); toast('已否决'); return; }
   const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus,note:'状态流转',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.status=toStatus; state.progressLogs.unshift(pl);
+  const nk=STATUS_TO_NODE[toStatus]; if(nk){ if(!r.nodes||typeof r.nodes!=='object')r.nodes={}; if(!r.nodes[nk])r.nodes[nk]=new Date().toISOString(); }
   if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
-  saveLocal(); renderDrawerPane(); renderAll(); await notifyDependents(id, '依赖需求「'+r.title+'」状态变更为 '+toStatus+'，请关注'); toast('已流转到 '+toStatus);
+  saveLocal(); renderDrawerPane(); renderAll(); await notifyDependents(id, '依赖需求「'+r.title+'」状态变更为 '+toStatus+'，请关注'); toast('已流转到 '+toStatus+(nk?'（已同步节点）':''));
 }
 async function updateProgress(id){ const note=document.getElementById('progNote').value.trim(); if(!note){ toast('请输入进展内容'); return; } const r=state.requirements.find(x=>x.id===id); if(!r)return; const pl={id:uid(),reqId:id,fromStatus:r.status,toStatus:r.status,note,operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()}; r.progressNote=note; state.progressLogs.unshift(pl); if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } } saveLocal(); document.getElementById('progNote').value=''; renderDrawerPane(); renderAll(); }
 async function deleteReq(id){ const r=state.requirements.find(x=>x.id===id); const nChild=childrenCount(id); const nDep=dependentsOf(id).length; const parts=[]; if(nChild)parts.push(nChild+' 个子需求将变为顶级需求'); if(nDep)parts.push(nDep+' 个依赖它的需求将收到提示'); const msg=parts.length?('该需求有 '+parts.join('，')+'。确认删除？'):'将软删除该需求（判断记录保留）。确认？'; const ok=await confirmDialog('删除需求',msg); if(!ok)return; if(r){ r.deleted=true; const kids=state.requirements.filter(x=>x.parentId===id&&!x.deleted); kids.forEach(x=>{ x.parentId=null; if(cloud&&currentUser){ try{ upsertRequirement(x); }catch(e){} } }); if(cloud&&currentUser){ try{ await softDeleteRequirement(id); }catch(e){ toast('云端删除失败'); } } } await notifyDependents(id, '依赖需求「'+r.title+'」已删除，依赖关系断裂，请关注'); saveLocal(); closeDrawer(); renderAll(); toast('已删除'); }
