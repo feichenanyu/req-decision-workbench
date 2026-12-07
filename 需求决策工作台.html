@@ -797,6 +797,7 @@ textarea.field-input{resize:vertical;min-height:44px;line-height:1.5}
     <div class="dtab active" data-dtab="basic" onclick="switchDrawerTab('basic')">基本信息</div>
     <div class="dtab" data-dtab="decision" onclick="switchDrawerTab('decision')">决策依据</div>
     <div class="dtab" data-dtab="progress" onclick="switchDrawerTab('progress')">进度</div>
+    <div class="dtab" data-dtab="nodes" onclick="switchDrawerTab('nodes')">核心节点</div>
     <div class="dtab" data-dtab="effort" onclick="switchDrawerTab('effort')">人天投入</div>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
@@ -887,11 +888,12 @@ const STATUS_COLORS={'需求提出':'#6B7280','需求排期':'#B45309','需求�
 const STATUS_PCT={'需求提出':5,'需求排期':15,'需求评审':30,'研发中':60,'测试中':78,'待上线':90,'已上线':100,'已否决':0};
 function normStatus(s){ return STATUS_MIGRATE[s]||s||'需求提出'; }
 function migrateState(){
-  state.requirements.forEach(r=>{ r.status=normStatus(r.status); if(r.kind==='机制')r.kind='需求'; if(!Array.isArray(r.effortLogs))r.effortLogs=[]; if(r.planStart===undefined)r.planStart=null; if(r.devStart===undefined)r.devStart=null; if(r.devEnd===undefined)r.devEnd=null; if(r.parentId===undefined)r.parentId=null; if(!Array.isArray(r.dependsOn))r.dependsOn=[]; });
+  state.requirements.forEach(r=>{ r.status=normStatus(r.status); if(r.kind==='机制')r.kind='需求'; if(!Array.isArray(r.effortLogs))r.effortLogs=[]; if(r.planStart===undefined)r.planStart=null; if(r.devStart===undefined)r.devStart=null; if(r.devEnd===undefined)r.devEnd=null; if(r.parentId===undefined)r.parentId=null; if(!Array.isArray(r.dependsOn))r.dependsOn=[]; if(!r.nodes||typeof r.nodes!=='object')r.nodes={}; });
   state.progressLogs.forEach(p=>{ if(p.fromStatus)p.fromStatus=normStatus(p.fromStatus); if(p.toStatus)p.toStatus=normStatus(p.toStatus); });
   if(!Array.isArray(state.cyclePlans))state.cyclePlans=[];
   ensureReqNos();
 }
+const CORE_NODES=[{key:'review',name:'需求评审'},{key:'design',name:'设计评审'},{key:'dev',name:'研发提测'},{key:'test',name:'测试完成'},{key:'gray',name:'灰度上线'},{key:'full',name:'全量上线'}];
 function nextReqNo(){ let max=0; state.requirements.forEach(r=>{ const m=/^REQ-(\d+)$/.exec(r.reqNo||''); if(m){ const n=+m[1]; if(n>max)max=n; } }); return max; }
 function newReqNo(){ return 'REQ-'+String(nextReqNo()+1).padStart(3,'0'); }
 function ensureReqNos(){ let n=nextReqNo(); const missing=state.requirements.filter(r=>!r.reqNo).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||'')); missing.forEach(r=>{ n++; r.reqNo='REQ-'+String(n).padStart(3,'0'); }); }
@@ -904,8 +906,8 @@ const LS_KEY='cff_req_decision_v2';
 function loadLocal(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); state=Object.assign({thresholds:[],requirements:[],judgments:[],progressLogs:[],cyclePlans:[],tagDict:[],synced:false},d); migrateState(); } }catch(e){} }
 function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} }
 // planStart/effortLogs 寄存在 constraints JSON 列内，兼容既有云端表结构（无独立列）
-function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,description:r.desc||'',levels:r.levels||[],highest:r.highest||null,necessary:r.necessary||'yes',core:r.core||'yes',metric:r.metric||'',score:r.score||null,constraints:Object.assign({logic:true,consistency:true,compliance:true},r.constraints,{planStart:r.planStart||null,effortLogs:r.effortLogs||[],devStart:r.devStart||null,devEnd:r.devEnd||null,parentId:r.parentId||null,dependsOn:r.dependsOn||[],reqNo:r.reqNo||null}),escalation:r.escalation||null,completeness:r.completeness||'待补全',priority:r.priority||null,priority_score:r.priorityScore||null,status:r.status||'需求提出',owner:r.owner||'',deadline:r.deadline||null,progress_note:r.progressNote||'',metric_actual:r.metricActual||null,stale:r.stale||false,deleted:r.deleted||false,biz_line:r.bizLine||null,owner_name:currentUser?(currentUser.name||null):null }; }
-function dbToReq(row){ const c=row.constraints||{}; return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:{logic:c.logic!==false,consistency:c.consistency!==false,compliance:c.compliance!==false},planStart:c.planStart||null,effortLogs:Array.isArray(c.effortLogs)?c.effortLogs:[],devStart:c.devStart||null,devEnd:c.devEnd||null,parentId:c.parentId||null,dependsOn:Array.isArray(c.dependsOn)?c.dependsOn:[],reqNo:c.reqNo||null,escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:normStatus(row.status),owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
+function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,description:r.desc||'',levels:r.levels||[],highest:r.highest||null,necessary:r.necessary||'yes',core:r.core||'yes',metric:r.metric||'',score:r.score||null,constraints:Object.assign({logic:true,consistency:true,compliance:true},r.constraints,{planStart:r.planStart||null,effortLogs:r.effortLogs||[],devStart:r.devStart||null,devEnd:r.devEnd||null,parentId:r.parentId||null,dependsOn:r.dependsOn||[],reqNo:r.reqNo||null,nodes:r.nodes||{}}),escalation:r.escalation||null,completeness:r.completeness||'待补全',priority:r.priority||null,priority_score:r.priorityScore||null,status:r.status||'需求提出',owner:r.owner||'',deadline:r.deadline||null,progress_note:r.progressNote||'',metric_actual:r.metricActual||null,stale:r.stale||false,deleted:r.deleted||false,biz_line:r.bizLine||null,owner_name:currentUser?(currentUser.name||null):null }; }
+function dbToReq(row){ const c=row.constraints||{}; return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:{logic:c.logic!==false,consistency:c.consistency!==false,compliance:c.compliance!==false},planStart:c.planStart||null,effortLogs:Array.isArray(c.effortLogs)?c.effortLogs:[],devStart:c.devStart||null,devEnd:c.devEnd||null,parentId:c.parentId||null,dependsOn:Array.isArray(c.dependsOn)?c.dependsOn:[],reqNo:c.reqNo||null,nodes:(c.nodes&&typeof c.nodes==='object')?c.nodes:{},escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:normStatus(row.status),owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
 function jToDb(j){ return { id:j.id,req_id:j.reqId||null,source:j.source||'手工录入',input_snapshot:j.inputSnapshot||null,steps:j.steps||[],risks:j.risks||[],confidence:j.confidence||null,semantic_result:j.semanticResult||null,ai_priority:j.aiPriority||null,final_priority:j.finalPriority||null,override_reason:j.overrideReason||null,operator:j.operator||(currentUser?currentUser.name:null) }; }
 function dbToJ(row){ return { id:row.id,reqId:row.req_id,source:row.source,inputSnapshot:row.input_snapshot,steps:row.steps,risks:row.risks,confidence:row.confidence,semanticResult:row.semantic_result,aiPriority:row.ai_priority,finalPriority:row.final_priority,overrideReason:row.override_reason,operator:row.operator,createdAt:row.created_at }; }
 function plToDb(p){ return { id:p.id,req_id:p.reqId,from_status:p.fromStatus,to_status:p.toStatus,note:p.note||'',operator:p.operator||(currentUser?currentUser.name:null),created_at:p.createdAt||new Date().toISOString() }; }
@@ -1240,7 +1242,7 @@ function bizLineContains(val,fb){ if(!fb)return true; return splitBizLines(val).
 function openDrawer(id){ drawerReqId=id; drawerTab='basic'; const r=state.requirements.find(x=>x.id===id); document.getElementById('drawerTitle').textContent=r?r.title:'需求详情'; document.getElementById('drawerMask').classList.add('show'); document.getElementById('drawer').classList.add('show'); switchDrawerTab('basic'); }
 function closeDrawer(){ document.getElementById('drawerMask').classList.remove('show'); document.getElementById('drawer').classList.remove('show'); drawerReqId=null; }
 function switchDrawerTab(tab){ drawerTab=tab; document.querySelectorAll('.dtab').forEach(d=>d.classList.toggle('active',d.dataset.dtab===tab)); renderDrawerPane(); }
-function renderDrawerPane(){ const r=state.requirements.find(x=>x.id===drawerReqId); const body=document.getElementById('drawerBody'); if(!r){ body.innerHTML='<div class="empty-row">未找到需求</div>'; return; } if(drawerTab==='basic')body.innerHTML=drawerBasic(r); else if(drawerTab==='decision')body.innerHTML=drawerDecision(r); else if(drawerTab==='effort')body.innerHTML=drawerEffort(r); else body.innerHTML=drawerProgress(r); }
+function renderDrawerPane(){ const r=state.requirements.find(x=>x.id===drawerReqId); const body=document.getElementById('drawerBody'); if(!r){ body.innerHTML='<div class="empty-row">未找到需求</div>'; return; } if(drawerTab==='basic')body.innerHTML=drawerBasic(r); else if(drawerTab==='decision')body.innerHTML=drawerDecision(r); else if(drawerTab==='nodes')body.innerHTML=drawerNodes(r); else if(drawerTab==='effort')body.innerHTML=drawerEffort(r); else body.innerHTML=drawerProgress(r); }
 function drawerBasic(r){ return `<div class="form-grid">
   <div class="hint-box">${r.reqNo?('<b style="font-family:var(--mono)">'+esc(r.reqNo)+'</b> · '):''}优先级 ${r.priority} · 得分 ${r.priorityScore!=null?r.priorityScore:'—'}${r.stale?' · <span style="color:#78350F">尺子已更新，待重判</span>':''}</div>
   <table><tbody>
@@ -1314,6 +1316,35 @@ function drawerProgress(r){ const logs=state.progressLogs.filter(p=>p.reqId===r.
   <div class="card-head" style="padding:0;border:none;margin-bottom:6px"><h2>进度时间线</h2></div>
   ${logs.length?`<div class="timeline">`+logs.map(l=>`<div class="tl-item"><div class="tl-head">${esc(l.operator||'—')} · ${fmtTime(l.createdAt)}</div><div style="font-size:14px">${l.fromStatus?'从 '+l.fromStatus+' ':''}${l.toStatus?'→ '+l.toStatus:''} ${esc(l.note||'')}</div></div>`).join('')+`</div>`:'<div class="empty-row">暂无进度记录</div>'}
 </div>`; }
+function drawerNodes(r){
+  const nodes=r.nodes||{};
+  const doneCount=CORE_NODES.filter(n=>nodes[n.key]).length;
+  return `<div class="form-grid">
+  <div class="hint-box">已勾选 <b>${doneCount}</b> / ${CORE_NODES.length} 个节点 · 各节点非必填、不做强制校验，仅记录里程碑完成时间</div>
+  ${CORE_NODES.map((n,i)=>{ const doneAt=nodes[n.key]; const done=!!doneAt; return `<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid ${done?'var(--teal-soft)':'var(--line)'};border-radius:10px;background:${done?'var(--teal-faint)':'var(--surface)'}">
+    <label style="display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;margin:0">
+      <input type="checkbox" ${done?'checked':''} onchange="toggleNode('${r.id}','${n.key}')" style="width:17px;height:17px;accent-color:var(--teal);flex:none">
+      <span style="font-weight:600;color:${done?'var(--teal-deep)':'var(--ink-2)'}">${i+1}. ${n.name}</span>
+    </label>
+    ${done?`<span class="pill pill-ok" style="white-space:nowrap">✓ ${fmtTime(doneAt)}</span>`:`<span class="pill" style="white-space:nowrap;color:var(--ink-3)">未完成</span>`}
+  </div>`; }).join('')}
+</div>`; }
+async function toggleNode(reqId,key){
+  const r=state.requirements.find(x=>x.id===reqId); if(!r)return;
+  const node=CORE_NODES.find(n=>n.key===key); if(!node)return;
+  if(!r.nodes||typeof r.nodes!=='object')r.nodes={};
+  if(r.nodes[key]){
+    r.nodes[key]=null;
+    if(cloud&&currentUser){ try{ await upsertRequirement(r); }catch(e){ toast('云端同步失败'); } }
+    saveLocal(); renderDrawerPane(); renderAll(); toast('已取消「'+node.name+'」完成标记');
+  } else {
+    r.nodes[key]=new Date().toISOString();
+    const pl={id:uid(),reqId:r.id,fromStatus:r.status,toStatus:r.status,note:'节点完成：「'+node.name+'」',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
+    state.progressLogs.unshift(pl);
+    if(cloud&&currentUser){ try{ await Promise.all([upsertRequirement(r),insertProgressLog(pl)]); }catch(e){ toast('云端同步失败'); } }
+    saveLocal(); renderDrawerPane(); renderAll(); toast('已记录「'+node.name+'」完成时间');
+  }
+}
 async function flowStatus(id,toStatus){
   const r=state.requirements.find(x=>x.id===id); if(!r)return;
   if(toStatus==='研发中'&&!r.constraints.compliance){ toast('合规评审未过审，不可进入研发中'); return; }
