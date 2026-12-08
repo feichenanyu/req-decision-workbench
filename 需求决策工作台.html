@@ -878,7 +878,7 @@ function renderAuthState(){
 }
 function renderSyncBanner(){
   const b=document.getElementById('syncBanner'); if(!b)return;
-  if(!currentUser){ b.innerHTML=`<div class="banner"><span>⚠️ 未登录：仅浏览本机缓存，数据不会云端同步。</span><button class="btn btn-sm" onclick="signIn()">登录同步</button></div>`; }
+  if(!currentUser){ b.innerHTML=`<div class="banner"><span>👀 未登录：可浏览云端公开数据，登录后即可编辑并同步。</span><button class="btn btn-sm" onclick="signIn()">登录编辑</button></div>`; }
   else { b.innerHTML=''; }
 }
 
@@ -915,7 +915,7 @@ function dbToJ(row){ return { id:row.id,reqId:row.req_id,source:row.source,input
 function plToDb(p){ return { id:p.id,req_id:p.reqId,from_status:p.fromStatus,to_status:p.toStatus,note:p.note||'',operator:p.operator||(currentUser?currentUser.name:null),created_at:p.createdAt||new Date().toISOString() }; }
 function dbToPl(row){ return { id:row.id,reqId:row.req_id,fromStatus:row.from_status?normStatus(row.from_status):null,toStatus:normStatus(row.to_status),note:row.note,operator:row.operator,createdAt:row.created_at }; }
 async function loadFromCloud(){
-  if(!cloud||!currentUser)return;
+  if(!cloud)return;
   state.synced=false;
   try{
     const [r,j,p,c,t]=await Promise.all([
@@ -926,14 +926,33 @@ async function loadFromCloud(){
       cloud.database.from('tag_dict').select('*').order('created_at',{ascending:false})
     ]);
     if(r.error)throw r.error;
-    state.requirements=(r.data||[]).map(dbToReq);
-    state.judgments=(j.data||[]).map(dbToJ);
-    state.progressLogs=(p.data||[]).map(dbToPl);
-    state.cyclePlans=(c.data||[]).map(x=>({id:x.id,cycle:x.cycle,status:x.status,capacity:x.capacity,items:x.items||[],snapshot:x.snapshot||null,publishedBy:x.published_by,publishedAt:x.published_at,reviewNote:x.review_note}));
-    state.tagDict=(t.data||[]).map(x=>({id:x.id,name:x.name,aliases:x.aliases||[],source:x.source,disabled:x.disabled}));
-    if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS));
-    state.synced=true; migrateState(); saveLocal(); await maybeMigrateV1();
+    const remoteReqs=(r.data||[]).map(dbToReq);
+    const localHasData=state.requirements.some(x=>!x.deleted);
+    if(remoteReqs.length===0){
+      // 云端无数据：已登录且有本地数据 → 首次推上云；否则保留本地（未登录示例/本机缓存）
+      if(currentUser && localHasData){ await pushAllToCloud(); }
+      state.synced=true; saveLocal();
+    } else {
+      state.requirements=remoteReqs;
+      state.judgments=(j.data||[]).map(dbToJ);
+      state.progressLogs=(p.data||[]).map(dbToPl);
+      state.cyclePlans=(c.data||[]).map(x=>({id:x.id,cycle:x.cycle,status:x.status,capacity:x.capacity,items:x.items||[],snapshot:x.snapshot||null,publishedBy:x.published_by,publishedAt:x.published_at,reviewNote:x.review_note}));
+      state.tagDict=(t.data||[]).map(x=>({id:x.id,name:x.name,aliases:x.aliases||[],source:x.source,disabled:x.disabled}));
+      if(!state.thresholds||!state.thresholds.length)state.thresholds=JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS));
+      state.synced=true; migrateState(); saveLocal();
+    }
+    await maybeMigrateV1();
   }catch(e){ state.synced=false; }
+}
+async function pushAllToCloud(){
+  if(!cloud||!currentUser)return;
+  let n=0;
+  for(const r of state.requirements){ try{ await upsertRequirement(r); n++; }catch(e){} }
+  for(const j of state.judgments){ try{ await upsertJudgment(j); n++; }catch(e){} }
+  for(const p of state.progressLogs){ try{ await cloud.database.from('progress_logs').upsert(plToDb(p)); n++; }catch(e){} }
+  for(const cp of state.cyclePlans){ try{ await upsertCyclePlan(cp); n++; }catch(e){} }
+  for(const tg of state.tagDict){ try{ await cloud.database.from('tag_dict').upsert({id:tg.id,name:tg.name,aliases:tg.aliases||[],source:tg.source,disabled:tg.disabled}); n++; }catch(e){} }
+  toast('已将本地数据同步上云（'+n+' 条）');
 }
 async function upsertRequirement(r){ const {error}=await cloud.database.from('requirements').upsert(reqToDb(r)); if(error)throw error; }
 async function upsertJudgment(j){ const {error}=await cloud.database.from('judgments').upsert(jToDb(j)); if(error)throw error; }
