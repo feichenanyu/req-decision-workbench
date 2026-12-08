@@ -2,10 +2,21 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="refresh" content="0;url=%E9%9C%80%E6%B1%82%E5%86%B3%E7%AD%96%E5%B7%A5%E4%BD%9C%E5%8F%B0.html">
 <title>需求决策工作台 V2 · 采发发</title>
+<script>
+(function(){
+  var PUBLISHED = 'https://req-workbench-08009.app.workbuddy.host';
+  var isPublished = location.hostname === 'req-workbench-08009.app.workbuddy.host';
+  var isLocalFile = location.protocol === 'file:';
+  if (isPublished || isLocalFile) {
+    location.replace('需求决策工作台.html' + location.search + location.hash);
+  } else {
+    location.replace(PUBLISHED + '/?sharecode=5TTQVKDPT7');
+  }
+})();
+</script>
 </head>
 <body>
-<p>正在打开 <a href="%E9%9C%80%E6%B1%82%E5%86%B3%E7%AD%96%E5%B7%A5%E4%BD%9C%E5%8F%B0.html">需求决策工作台 V2</a>…</p>
+<p>正在打开 <a href="https://req-workbench-08009.app.workbuddy.host/?sharecode=5TTQVKDPT7">需求决策工作台 V2</a>…</p>
 </body>
 </html>
