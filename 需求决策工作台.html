@@ -888,7 +888,7 @@ const STATUS_COLORS={'需求提出':'#6B7280','需求排期':'#B45309','需求�
 const STATUS_PCT={'需求提出':5,'需求排期':15,'需求评审':30,'研发中':60,'测试中':78,'待上线':90,'已上线':100,'已否决':0};
 function normStatus(s){ return STATUS_MIGRATE[s]||s||'需求提出'; }
 function migrateState(){
-  state.requirements.forEach(r=>{ r.status=normStatus(r.status); if(r.kind==='机制')r.kind='需求'; if(!Array.isArray(r.effortLogs))r.effortLogs=[]; if(r.planStart===undefined)r.planStart=null; if(r.devStart===undefined)r.devStart=null; if(r.devEnd===undefined)r.devEnd=null; if(r.parentId===undefined)r.parentId=null; if(!Array.isArray(r.dependsOn))r.dependsOn=[]; if(!r.nodes||typeof r.nodes!=='object')r.nodes={}; });
+  state.requirements.forEach(r=>{ r.status=normStatus(r.status); if(r.kind==='机制')r.kind='需求'; if(!Array.isArray(r.effortLogs))r.effortLogs=[]; if(r.planStart===undefined)r.planStart=null; if(r.devStart===undefined)r.devStart=null; if(r.devEnd===undefined)r.devEnd=null; if(r.testStart===undefined)r.testStart=null; if(r.testEnd===undefined)r.testEnd=null; if(r.parentId===undefined)r.parentId=null; if(!Array.isArray(r.dependsOn))r.dependsOn=[]; if(!r.nodes||typeof r.nodes!=='object')r.nodes={}; });
   state.progressLogs.forEach(p=>{ if(p.fromStatus)p.fromStatus=normStatus(p.fromStatus); if(p.toStatus)p.toStatus=normStatus(p.toStatus); });
   if(!Array.isArray(state.cyclePlans))state.cyclePlans=[];
   ensureReqNos();
@@ -908,8 +908,8 @@ const LS_KEY='cff_req_decision_v2';
 function loadLocal(){ try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const d=JSON.parse(raw); state=Object.assign({thresholds:[],requirements:[],judgments:[],progressLogs:[],cyclePlans:[],tagDict:[],synced:false},d); migrateState(); } }catch(e){} }
 function saveLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} }
 // planStart/effortLogs 寄存在 constraints JSON 列内，兼容既有云端表结构（无独立列）
-function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,description:r.desc||'',levels:r.levels||[],highest:r.highest||null,necessary:r.necessary||'yes',core:r.core||'yes',metric:r.metric||'',score:r.score||null,constraints:Object.assign({logic:true,consistency:true,compliance:true},r.constraints,{planStart:r.planStart||null,effortLogs:r.effortLogs||[],devStart:r.devStart||null,devEnd:r.devEnd||null,parentId:r.parentId||null,dependsOn:r.dependsOn||[],reqNo:r.reqNo||null,nodes:r.nodes||{}}),escalation:r.escalation||null,completeness:r.completeness||'待补全',priority:r.priority||null,priority_score:r.priorityScore||null,status:r.status||'需求提出',owner:r.owner||'',deadline:r.deadline||null,progress_note:r.progressNote||'',metric_actual:r.metricActual||null,stale:r.stale||false,deleted:r.deleted||false,biz_line:r.bizLine||null,owner_name:currentUser?(currentUser.name||null):null }; }
-function dbToReq(row){ const c=row.constraints||{}; return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:{logic:c.logic!==false,consistency:c.consistency!==false,compliance:c.compliance!==false},planStart:c.planStart||null,effortLogs:Array.isArray(c.effortLogs)?c.effortLogs:[],devStart:c.devStart||null,devEnd:c.devEnd||null,parentId:c.parentId||null,dependsOn:Array.isArray(c.dependsOn)?c.dependsOn:[],reqNo:c.reqNo||null,nodes:(c.nodes&&typeof c.nodes==='object')?c.nodes:{},escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:normStatus(row.status),owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
+function reqToDb(r){ return { id:r.id,kind:r.kind||'需求',title:r.title,description:r.desc||'',levels:r.levels||[],highest:r.highest||null,necessary:r.necessary||'yes',core:r.core||'yes',metric:r.metric||'',score:r.score||null,constraints:Object.assign({logic:true,consistency:true,compliance:true},r.constraints,{planStart:r.planStart||null,effortLogs:r.effortLogs||[],devStart:r.devStart||null,devEnd:r.devEnd||null,testStart:r.testStart||null,testEnd:r.testEnd||null,parentId:r.parentId||null,dependsOn:r.dependsOn||[],reqNo:r.reqNo||null,nodes:r.nodes||{}}),escalation:r.escalation||null,completeness:r.completeness||'待补全',priority:r.priority||null,priority_score:r.priorityScore||null,status:r.status||'需求提出',owner:r.owner||'',deadline:r.deadline||null,progress_note:r.progressNote||'',metric_actual:r.metricActual||null,stale:r.stale||false,deleted:r.deleted||false,biz_line:r.bizLine||null,owner_name:currentUser?(currentUser.name||null):null }; }
+function dbToReq(row){ const c=row.constraints||{}; return { id:row.id,kind:row.kind||'需求',title:row.title,desc:row.description||'',levels:row.levels||[],highest:row.highest,necessary:row.necessary||'yes',core:row.core||'yes',metric:row.metric||'',score:row.score||null,constraints:{logic:c.logic!==false,consistency:c.consistency!==false,compliance:c.compliance!==false},planStart:c.planStart||null,effortLogs:Array.isArray(c.effortLogs)?c.effortLogs:[],devStart:c.devStart||null,devEnd:c.devEnd||null,testStart:c.testStart||null,testEnd:c.testEnd||null,parentId:c.parentId||null,dependsOn:Array.isArray(c.dependsOn)?c.dependsOn:[],reqNo:c.reqNo||null,nodes:(c.nodes&&typeof c.nodes==='object')?c.nodes:{},escalation:row.escalation||null,completeness:row.completeness||'待补全',priority:row.priority,priorityScore:row.priority_score,status:normStatus(row.status),owner:row.owner||'',deadline:row.deadline||null,progressNote:row.progress_note||'',metricActual:row.metric_actual||null,stale:row.stale||false,deleted:row.deleted||false,bizLine:row.biz_line||'',createdAt:row.created_at,updatedAt:row.updated_at }; }
 function jToDb(j){ return { id:j.id,req_id:j.reqId||null,source:j.source||'手工录入',input_snapshot:j.inputSnapshot||null,steps:j.steps||[],risks:j.risks||[],confidence:j.confidence||null,semantic_result:j.semanticResult||null,ai_priority:j.aiPriority||null,final_priority:j.finalPriority||null,override_reason:j.overrideReason||null,operator:j.operator||(currentUser?currentUser.name:null) }; }
 function dbToJ(row){ return { id:row.id,reqId:row.req_id,source:row.source,inputSnapshot:row.input_snapshot,steps:row.steps,risks:row.risks,confidence:row.confidence,semanticResult:row.semantic_result,aiPriority:row.ai_priority,finalPriority:row.final_priority,overrideReason:row.override_reason,operator:row.operator,createdAt:row.created_at }; }
 function plToDb(p){ return { id:p.id,req_id:p.reqId,from_status:p.fromStatus,to_status:p.toStatus,note:p.note||'',operator:p.operator||(currentUser?currentUser.name:null),created_at:p.createdAt||new Date().toISOString() }; }
@@ -1185,7 +1185,7 @@ async function confirmIntake(){
   if(!req.constraints.consistency){ toast('红线②：底层分叉不允许入库，请修正方案'); return; }
   if(!req.constraints.logic){ const to=document.getElementById('cfEscalationTo').value.trim(),cc=document.getElementById('cfEscalationConclusion').value.trim(); if(!to||!cc){ toast('改变产品逻辑须填写升级对象与结论'); return; } }
   if(!owner){ toast('负责人必填'); return; }
-  const reqObj=Object.assign({},req,{ id:uid(),reqNo:newReqNo(),priority:finalP,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner,planStart:document.getElementById('cfStart').value||null,effortLogs:[],deadline:document.getElementById('cfDeadline').value||null,devStart:null,devEnd:null,progressNote:document.getElementById('cfNote').value||'',stale:false,deleted:false,bizLine:req.bizLine||'',escalation:req.constraints.logic?null:{to:document.getElementById('cfEscalationTo').value,conclusion:document.getElementById('cfEscalationConclusion').value,ts:new Date().toISOString()} });
+  const reqObj=Object.assign({},req,{ id:uid(),reqNo:newReqNo(),priority:finalP,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner,planStart:document.getElementById('cfStart').value||null,effortLogs:[],deadline:document.getElementById('cfDeadline').value||null,devStart:null,devEnd:null,testStart:null,testEnd:null,progressNote:document.getElementById('cfNote').value||'',stale:false,deleted:false,bizLine:req.bizLine||'',escalation:req.constraints.logic?null:{to:document.getElementById('cfEscalationTo').value,conclusion:document.getElementById('cfEscalationConclusion').value,ts:new Date().toISOString()} });
   splitBizLines(reqObj.bizLine).forEach(b=>registerBizLine(b));
   const dup=state.requirements.find(r=>r.title===reqObj.title&&!r.deleted);
   if(dup){ toast('提示：台账已存在同名需求「'+reqObj.title+'」，本次仍将入库。如需更新已有需求，请到台账点「编辑」'); }
@@ -1423,7 +1423,8 @@ function drawerEffort(r){
   return `<div class="form-grid">
   <div class="hint-box">累计实际投入：<b style="font-size:17px">${fmtDays(effortTotal(r))}</b> 人天 · 优先级只是建议排序，这里记录真实研发消耗</div>
   <div class="form-field"><label>需求排期</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="field-input" id="efStart" style="width:160px" value="${r.planStart||''}"><span>→</span><input type="date" class="field-input" id="efEnd" style="width:160px" value="${r.deadline||''}"></div></div>
-  <div class="form-field"><label>研发排期</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="field-input" id="efDevStart" style="width:160px" value="${r.devStart||''}"><span>→</span><input type="date" class="field-input" id="efDevEnd" style="width:160px" value="${r.devEnd||''}"><button class="btn btn-sm btn-primary" onclick="saveSchedule('${r.id}')">保存排期</button></div><div class="form-hint">需求排期＝需求侧时间；研发排期＝研发侧时间，甘特图错开展示。未填排期时按整季区间展示</div></div>
+  <div class="form-field"><label>研发排期</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="field-input" id="efDevStart" style="width:160px" value="${r.devStart||''}"><span>→</span><input type="date" class="field-input" id="efDevEnd" style="width:160px" value="${r.devEnd||''}"></div></div>
+  <div class="form-field"><label>测试排期</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="field-input" id="efTestStart" style="width:160px" value="${r.testStart||''}"><span>→</span><input type="date" class="field-input" id="efTestEnd" style="width:160px" value="${r.testEnd||''}"><button class="btn btn-sm btn-primary" onclick="saveSchedule('${r.id}')">保存排期</button></div><div class="form-hint">需求排期＝需求侧时间；研发排期＝研发侧时间；测试排期＝测试侧时间，甘特图错开展示。未填排期时按整季区间展示</div></div>
   <div class="divider"></div>
   <div class="form-field"><label>填报人天（累计留痕）</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="date" class="field-input" id="efDate" style="width:150px" value="${today}"><input type="number" class="field-input" id="efDays" min="0.5" step="0.5" placeholder="人天" style="width:90px"><input type="text" class="field-input" id="efNote" placeholder="做了什么（选填）" style="flex:1;min-width:140px"><button class="btn btn-sm btn-primary" onclick="addEffort('${r.id}')">＋ 填报</button></div></div>
   ${logs.length?`<div class="timeline">`+logs.map(l=>`<div class="tl-item"><div class="tl-head">${esc(l.date||'')} · ${esc(l.operator||'—')} · <b>+${l.days} 人天</b></div>${l.note?`<div style="font-size:14px">${esc(l.note)}</div>`:''}</div>`).join('')+`</div>`:'<div class="empty-row">暂无人天填报</div>'}
@@ -1444,9 +1445,11 @@ async function saveSchedule(id){
   const r=state.requirements.find(x=>x.id===id); if(!r)return;
   const s=document.getElementById('efStart').value||null, e=document.getElementById('efEnd').value||null;
   const ds=document.getElementById('efDevStart').value||null, de=document.getElementById('efDevEnd').value||null;
+  const ts=document.getElementById('efTestStart').value||null, te=document.getElementById('efTestEnd').value||null;
   if(s&&e&&s>e){ toast('需求开始不能晚于需求截止'); return; }
   if(ds&&de&&ds>de){ toast('研发开始不能晚于研发截止'); return; }
-  r.planStart=s; r.deadline=e; r.devStart=ds; r.devEnd=de;
+  if(ts&&te&&ts>te){ toast('测试开始不能晚于测试截止'); return; }
+  r.planStart=s; r.deadline=e; r.devStart=ds; r.devEnd=de; r.testStart=ts; r.testEnd=te;
   if(cloud&&currentUser){ try{ await upsertRequirement(r); }catch(e){ toast('云端同步失败'); } }
   saveLocal(); renderDrawerPane(); renderAll(); await notifyDependents(id, '依赖需求「'+r.title+'」排期已调整，请关注'); toast('排期已保存');
 }
@@ -1491,7 +1494,7 @@ function ganttChartHtml(items,range){
   const todayPct=(today.getTime()>=t0&&today.getTime()<t1)?pct(today.getTime()):null;
   const months=[]; const d=new Date(t0);
   while(d.getTime()<t1){ const pos=pct(d.getTime()); if(todayPct==null||Math.abs(pos-todayPct)>5)months.push({label:(d.getMonth()+1)+'月',pos}); d.setMonth(d.getMonth()+1); }
-  const legend=STATUS_FLOW.concat(['已否决']).map(s=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-2)"><span style="width:10px;height:10px;border-radius:3px;background:${STATUS_COLORS[s]}"></span>${s}</span>`).join('')+`<span style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-2)"><span style="width:10px;height:10px;border-radius:3px;background:#F59E0B"></span>研发时间</span>`;
+  const legend=STATUS_FLOW.concat(['已否决']).map(s=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-2)"><span style="width:10px;height:10px;border-radius:3px;background:${STATUS_COLORS[s]}"></span>${s}</span>`).join('')+`<span style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-2)"><span style="width:10px;height:10px;border-radius:3px;background:#F59E0B"></span>研发时间</span>`+`<span style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-2)"><span style="width:10px;height:10px;border-radius:3px;background:#0891B2"></span>测试时间</span>`;
   const rows=items.map(r=>{
     const hasReq=r.planStart||r.deadline;
     const rs=r.planStart?new Date(r.planStart+'T00:00:00').getTime():t0;
@@ -1505,18 +1508,27 @@ function ganttChartHtml(items,range){
       const de=r.devEnd?new Date(r.devEnd+'T00:00:00').getTime()+86400000:t1;
       const dLeft=pct(Math.max(ds,t0)), dRight=pct(Math.min(de,t1));
       const dWidth=Math.max(dRight-dLeft,1.5);
-      devBar=`<div style="position:absolute;left:${dLeft}%;width:${dWidth}%;top:24px;bottom:2px;border-radius:5px;background:#F59E0B;${hasDev?'':'opacity:.5'}display:flex;align-items:center;justify-content:center;overflow:hidden"><span style="font-size:11px;color:#fff;white-space:nowrap;padding:0 6px">研发 ${r.devStart||'?'}→${r.devEnd||'?'}</span></div>`;
+      devBar=`<div style="position:absolute;left:${dLeft}%;width:${dWidth}%;top:24px;bottom:24px;border-radius:5px;background:#F59E0B;${hasDev?'':'opacity:.5'}display:flex;align-items:center;justify-content:center;overflow:hidden"><span style="font-size:11px;color:#fff;white-space:nowrap;padding:0 6px">研发 ${r.devStart||'?'}→${r.devEnd||'?'}</span></div>`;
+    }
+    let testBar='';
+    if(r.testStart||r.testEnd){
+      const ts=r.testStart?new Date(r.testStart+'T00:00:00').getTime():t0;
+      const te=r.testEnd?new Date(r.testEnd+'T00:00:00').getTime()+86400000:t1;
+      const tLeft=pct(Math.max(ts,t0)), tRight=pct(Math.min(te,t1));
+      const tWidth=Math.max(tRight-tLeft,1.5);
+      testBar=`<div style="position:absolute;left:${tLeft}%;width:${tWidth}%;top:46px;bottom:2px;border-radius:5px;background:#0891B2;display:flex;align-items:center;justify-content:center;overflow:hidden"><span style="font-size:11px;color:#fff;white-space:nowrap;padding:0 6px">测试 ${r.testStart||'?'}→${r.testEnd||'?'}</span></div>`;
     }
     const color=STATUS_COLORS[r.status]||'#6B7280';
-    const tip='需求 '+(r.planStart||'未设')+' → '+(r.deadline||'未设')+' · 研发 '+(r.devStart||'未设')+' → '+(r.devEnd||'未设')+' · '+r.status+' · '+fmtDays(effortTotal(r))+' 人天';
+    const tip='需求 '+(r.planStart||'未设')+' → '+(r.deadline||'未设')+' · 研发 '+(r.devStart||'未设')+' → '+(r.devEnd||'未设')+' · 测试 '+(r.testStart||'未设')+' → '+(r.testEnd||'未设')+' · '+r.status+' · '+fmtDays(effortTotal(r))+' 人天';
     return `<div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0">
       <div style="font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" title="${esc(r.title)}" onclick="openDrawer('${r.id}')">${esc(r.title)}</div>
-      <div style="position:relative;height:44px;background:var(--surface-2);border-radius:6px;cursor:pointer" onclick="openDrawer('${r.id}')" title="${esc(tip)}">
+      <div style="position:relative;height:66px;background:var(--surface-2);border-radius:6px;cursor:pointer" onclick="openDrawer('${r.id}')" title="${esc(tip)}">
         ${todayPct!=null?`<div style="position:absolute;left:${todayPct}%;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--red);opacity:.55"></div>`:''}
-        <div style="position:absolute;left:${rLeft}%;width:${rWidth}%;top:2px;bottom:22px;border-radius:5px;background:${color};${hasReq?'':'opacity:.5'}display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <div style="position:absolute;left:${rLeft}%;width:${rWidth}%;top:2px;bottom:44px;border-radius:5px;background:${color};${hasReq?'':'opacity:.5'}display:flex;align-items:center;justify-content:center;overflow:hidden">
           <span style="font-size:11px;color:#fff;white-space:nowrap;padding:0 6px">${r.status}${effortTotal(r)?' · '+fmtDays(effortTotal(r))+'人天':''}</span>
         </div>
         ${devBar}
+        ${testBar}
       </div>
     </div>`;
   }).join('');
@@ -2050,7 +2062,7 @@ async function batchIntake(){
     const dup=state.requirements.find(x=>x.title===req.title&&!x.deleted);
     if(dup){ fail++; failRows.push({row:r.idx,reason:'同名需求已存在「'+req.title+'」'}); r.status='failed'; r.failReason='同名'; continue; }
     if(r.norm.bizLine)registerBizLine(r.norm.bizLine);
-    const reqObj=Object.assign({},req,{ id:uid(),reqNo:newReqNo(),priority:j.priority,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner:r.norm.owner||(currentUser?currentUser.name:''),planStart:null,effortLogs:[],deadline:null,devStart:null,devEnd:null,progressNote:'',stale:false,deleted:false,escalation:null,parentId:null,bizLine:r.norm.bizLine||'' });
+    const reqObj=Object.assign({},req,{ id:uid(),reqNo:newReqNo(),priority:j.priority,priorityScore:j.score,completeness:j.completeness||calcCompleteness(req.necessary,req.core,req.metric),status:'需求提出',owner:r.norm.owner||(currentUser?currentUser.name:''),planStart:null,effortLogs:[],deadline:null,devStart:null,devEnd:null,testStart:null,testEnd:null,progressNote:'',stale:false,deleted:false,escalation:null,parentId:null,bizLine:r.norm.bizLine||'' });
     const jObj={id:uid(),reqId:reqObj.id,source:'excel导入',inputSnapshot:req,steps:j.steps,risks:j.risks,confidence:j.confidence,semanticResult:r.semantic||null,aiPriority:j.priority,finalPriority:reqObj.priority,overrideReason:null,operator:currentUser?currentUser.name:'—'};
     state.requirements.unshift(reqObj); state.judgments.unshift(jObj);
     const pl={id:uid(),reqId:reqObj.id,fromStatus:null,toStatus:'需求提出',note:'excel导入入库',operator:currentUser?currentUser.name:'—',createdAt:new Date().toISOString()};
